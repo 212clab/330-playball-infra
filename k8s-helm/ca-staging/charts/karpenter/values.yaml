@@ -1,0 +1,106 @@
+# Karpenter Configuration - Staging (Main Account: 111111111111)
+clusterName: playball-staging-eks
+nodeRole: playball-staging-karpenter-node
+
+# 공통 Zone 설정
+zones:
+  - ap-northeast-2a
+  - ap-northeast-2b
+  - ap-northeast-2c
+  - ap-northeast-2d
+
+# =============================================================================
+# NodePools - Workloads (Apps)
+# =============================================================================
+# 인프라는 EKS Managed Node Groups 사용 (argocd, infra, monitoring)
+# Karpenter는 앱 워크로드만 관리
+nodePools:
+  # -----------------------------------------------------------------------------
+  # Workloads NodePool: 앱 서비스 전용
+  # api-gateway, auth-guard, order-core, queue, seat
+  # -----------------------------------------------------------------------------
+  workloads:
+    enabled: true # apps 노드 부족 시 자동 스케일아웃
+    role: karpenter-workloads
+
+    # Spot only (staging 비용 절감)
+    capacityTypes:
+      - spot
+
+    # 인스턴스 설정 - arm64 (Graviton, 비용 효율)
+    arch: arm64
+    instanceCategories:
+      - m
+      - c
+      - r
+    minGeneration: "4" # 5세대 이상 (t4g 제외, m5/c5+)
+    instanceSizes:
+      - large # 2 vCPU, 8/16GB - Spot 풀 다양화
+      - xlarge # 4 vCPU, 16/32GB - 기본
+      - 2xlarge # 8 vCPU, 32/64GB - 버스트용
+
+    # 리소스 제한 (앱용)
+    limits:
+      cpu: 100
+      memory: 200Gi
+
+    # Taint 없음 (기본 워크로드용)
+    # taints: []
+
+    # 낮은 우선순위 (system 먼저)
+    weight: 50
+
+    # Disruption 설정 (빠른 통합)
+    consolidationPolicy: WhenEmptyOrUnderutilized
+    consolidateAfter: 1m
+    expireAfter: 720h
+
+  # -----------------------------------------------------------------------------
+  # Load-test NodePool: 부하 테스트 전용 웹 서비스
+  # Spot 비용 최적화: 다양한 패밀리/사이즈로 가격 경쟁 극대화
+  # -----------------------------------------------------------------------------
+  loadtest:
+    enabled: true
+    role: loadtest
+
+    # Spot only (비용 절감)
+    capacityTypes:
+      - spot
+
+    # 인스턴스 설정 - arm64 Spot 풀 다양화 (회수 빈도 감소)
+    arch: arm64
+    minGeneration: "4" # 5세대 이상
+    instanceCategories:
+      - m
+      - c
+      - r
+    instanceSizes:
+      - large # 2 vCPU, 8/16GB
+      - xlarge # 4 vCPU, 16/32GB
+      - 2xlarge # 8 vCPU, 32/64GB
+
+    # 리소스 제한 - webs 5개 서비스만 (requests ~4 cores)
+    limits:
+      cpu: 64
+      memory: 128Gi
+
+    # Taint 설정 (부하 테스트 전용 격리)
+    taints:
+      - key: loadtest
+        value: "true"
+        effect: NoSchedule
+
+    weight: 50
+
+    # Disruption 설정 - 빠른 통합으로 빈 노드 즉시 제거
+    consolidationPolicy: WhenEmptyOrUnderutilized
+    consolidateAfter: 30s
+    expireAfter: 168h # 7일 (테스트 끝나면 자동 교체)
+
+# =============================================================================
+# EC2NodeClass - 공통 설정
+# =============================================================================
+ec2NodeClass:
+  name: default
+  volumeSize: 50Gi
+  volumeType: gp3

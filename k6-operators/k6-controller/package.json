@@ -1,0 +1,17 @@
+{
+  "name": "k6-controller",
+  "version": "1.0.0",
+  "description": "k6 부하 테스트를 위한 커스텀 대시보드",
+  "main": "index.js",
+  "scripts": {
+    "build:k6": "node scripts/build.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "esbuild": "^0.28.0"
+  }
+}

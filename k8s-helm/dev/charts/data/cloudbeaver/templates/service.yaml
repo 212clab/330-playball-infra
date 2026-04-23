@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: cloudbeaver
+  labels:
+    app: cloudbeaver
+spec:
+  type: {{ .Values.service.type }}
+  ports:
+    - port: {{ .Values.service.port }}
+      {{- if .Values.oauth2Proxy.enabled }}
+      targetPort: http  # OAuth2 Proxy port
+      {{- else }}
+      targetPort: cb-http  # CloudBeaver direct
+      {{- end }}
+      protocol: TCP
+      name: http
+  selector:
+    app: cloudbeaver

@@ -1,0 +1,28 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  creationTimestamp: null
+  name: mail-config
+  namespace: dev-webs
+spec:
+  encryptedData:
+    MAIL_FROM: SEALED_SECRET_PLACEHOLDER
+    MAIL_FROM_NAME: SEALED_SECRET_PLACEHOLDER
+    MAIL_HOST: SEALED_SECRET_PLACEHOLDER
+    MAIL_PASSWORD: SEALED_SECRET_PLACEHOLDER
+    MAIL_PORT: SEALED_SECRET_PLACEHOLDER
+    MAIL_USERNAME: SEALED_SECRET_PLACEHOLDER
+  template:
+    metadata:
+      annotations:
+        argocd.argoproj.io/tracking-id: mail-config:external-secrets.io/ExternalSecret:dev-webs/mail-config
+        force-sync: "1775134255"
+        reconcile.external-secrets.io/data-hash: SEALED_SECRET_PLACEHOLDER
+      creationTimestamp: null
+      labels:
+        reconcile.external-secrets.io/created-by: SEALED_SECRET_PLACEHOLDER
+        reconcile.external-secrets.io/managed: "true"
+      name: mail-config
+      namespace: dev-webs
+    type: Opaque

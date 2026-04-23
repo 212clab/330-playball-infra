@@ -1,0 +1,59 @@
+# ALB Ingress - EKS Prod
+# Host-based routing for all services
+
+ingress:
+  enabled: true
+  name: prod-alb
+
+  annotations:
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}]'
+    alb.ingress.kubernetes.io/ssl-redirect: "443"
+    alb.ingress.kubernetes.io/success-codes: "200,404"
+    # ExternalDNS (호스트 명단 명시적 선언)
+
+  # TLS 설정 (ACM 인증서) - *.example.com
+  # [수정됨] 기존의 안정적인 인증서 ARN으로 원복 완료
+  certificateArn: arn:aws:acm:ap-northeast-2:333333333333:certificate/xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+
+  rules:
+    # ArgoCD - Istio 안 거침 (직접 라우팅)
+    - host: argocd.example.com
+      service:
+        name: argocd-server
+        namespace: argocd
+        port: 80
+        healthCheckPath: /healthz
+
+    # Grafana - Istio 안 거침 (직접 라우팅)
+    - host: grafana.example.com
+      service:
+        name: grafana
+        namespace: monitoring
+        port: 80
+        healthCheckPath: /api/health
+
+    # API - Istio IngressGateway 거침
+    - host: api.example.com
+      service:
+        name: istio-ingressgateway
+        namespace: istio-system
+        port: 80
+        healthCheckPath: /
+
+    # Prometheus Remote Write - Istio IngressGateway 거침
+    - host: prometheus.example.com
+      service:
+        name: istio-ingressgateway
+        namespace: istio-system
+        port: 80
+        healthCheckPath: /
+
+    # Policy Reporter - Istio IngressGateway 거침
+    - host: policy-reporter.example.com
+      service:
+        name: istio-ingressgateway
+        namespace: istio-system
+        port: 80
+        healthCheckPath: /

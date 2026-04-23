@@ -1,0 +1,59 @@
+# Karpenter Configuration - Prod (Main Account: 111111111111)
+clusterName: playball-prod-eks
+nodeRole: playball-prod-karpenter-node
+
+# 공통 Zone 설정
+zones:
+  - ap-northeast-2a
+  - ap-northeast-2c
+
+# =============================================================================
+# NodePools - Workloads (Apps)
+# =============================================================================
+# 인프라는 EKS Managed Node Groups 사용 (argocd, infra, monitoring)
+# Karpenter는 앱 워크로드만 관리
+nodePools:
+  # -----------------------------------------------------------------------------
+  # Workloads NodePool: 앱 서비스 전용 (on-demand 우선, 안정성)
+  # api-gateway, auth-guard, order-core, queue, seat
+  # -----------------------------------------------------------------------------
+  workloads:
+    enabled: true
+
+    # Spot (비용 효율, 다양한 instance type + interruption queue로 안정성 확보)
+    capacityTypes:
+      - spot
+
+    # 인스턴스 설정 - arm64 (Graviton, 비용 효율)
+    arch: arm64
+    instanceCategories:
+      - t
+      - m
+      - c
+    instanceSizes:
+      - xlarge     # 4 vCPU, 16GB - 기본 (노드 개수 줄이기)
+      - 2xlarge    # 8 vCPU, 32GB - 버스트용
+
+    # 리소스 제한 (SPOT xlarge 최대 4대분)
+    limits:
+      cpu: 16
+      memory: 64Gi
+
+    # Taint 없음 (기본 워크로드용)
+    # taints: []
+
+    # 낮은 우선순위 (system 먼저)
+    weight: 50
+
+    # Disruption 설정 (빠른 통합)
+    consolidationPolicy: WhenEmptyOrUnderutilized
+    consolidateAfter: 1m
+    expireAfter: 720h
+
+# =============================================================================
+# EC2NodeClass - 공통 설정
+# =============================================================================
+ec2NodeClass:
+  name: default
+  volumeSize: 50Gi
+  volumeType: gp3

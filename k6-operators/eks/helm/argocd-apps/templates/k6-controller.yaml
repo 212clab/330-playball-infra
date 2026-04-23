@@ -1,0 +1,27 @@
+{{- if .Values.components.k6Controller.enabled }}
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: k6-controller
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: {{ .Values.project }}
+  source:
+    repoURL: {{ .Values.git.repoURL }}
+    targetRevision: {{ .Values.git.targetRevision }}
+    path: eks/helm/k6-controller
+    helm:
+      valueFiles:
+        - ../values/values-k6-controller.yaml
+  destination:
+    server: {{ .Values.destination.server }}
+    namespace: k6-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+{{- end }}

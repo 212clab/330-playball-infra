@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>k6 Load Test - GoormGB</title>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/base.css">
+    <link rel="stylesheet" href="/static/css/components.css">
+    <link rel="stylesheet" href="/static/css/endpoints.css">
+    <link rel="stylesheet" href="/static/css/nodes.css">
+    <link rel="stylesheet" href="/static/css/stats.css">
+    <link rel="stylesheet" href="/static/css/modals.css">
+    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+    <script>
+        // Apply saved theme immediately to prevent flash (default: light)
+        (function() {
+            var saved = localStorage.getItem('k6-dashboard-theme');
+            if (saved !== 'dark') {
+                document.documentElement.setAttribute('data-theme', 'light');
+            }
+        })();
+    </script>
+</head>
+<body>
+<!-- Scaling Overlay -->
+<div id="scalingOverlay" class="scaling-overlay" style="display: none;">
+    <div class="scaling-overlay-content">
+        <div class="scaling-spinner-large"></div>
+        <h2 id="scalingOverlayTitle">노드 스케일링 중</h2>
+        <p id="scalingOverlayMessage">노드 준비 대기 중...</p>
+        <div class="scaling-progress-bar-large">
+            <div class="scaling-progress-fill-large" id="scalingProgressBar"></div>
+        </div>
+        <p class="scaling-progress-text-large" id="scalingProgressText">0 / 0 노드 준비됨</p>
+        <p class="scaling-estimate" id="scalingEstimate">예상 시간: 약 2-5분</p>
+        <p class="scaling-reason" id="scalingReason">새 EC2 인스턴스를 시작하고 있습니다...</p>
+    </div>
+</div>
+
+<header>
+    <div class="logo">
+        <img src="/static/img/logo.png" alt="Playball" class="playball-logo">
+        <div class="logo-divider"></div>
+        <span>k6 Load Test</span>
+        {{if .LocalMode}}
+        <span class="mode-badge local">LOCAL</span>
+        <code class="header-install-cmd">Docker Container (Docker Desktop을 열어주세요!)</code>
+        {{else}}
+        <span class="mode-badge eks">EKS</span>
+        {{end}}
+    </div>
+    <div class="header-right">
+        <div class="env-selector">
+            <select id="envSelect" onchange="onEnvironmentChange(this.value)">
+                <option value="dev">Dev</option>
+                <option value="staging" selected>Staging</option>
+            </select>
+            <a id="k6DashboardLink" href="https://grafana.staging.example.com/d/k6-loadtest-combined/c5b3ab7?orgId=1&from=now-15m&to=now&timezone=Asia%2FSeoul&var-datasource=prometheus&var-namespace=$__all&var-app=$__all&var-testid=$__all&refresh=5s" target="_blank" class="swagger-link" title="k6 Load Test Dashboard">k6</a>
+        </div>
+        <div class="status-indicator idle" id="statusIndicator">
+            <span class="status-dot"></span>
+            <span id="statusText">Ready</span>
+        </div>
+        <button class="help-btn" onclick="showHelpModal()" title="도움말 (?)">?</button>
+        <button class="theme-toggle-btn" id="themeToggleBtn" onclick="toggleTheme()" title="다크/라이트 모드 전환"></button>
+        <a href="{{.K6GrafanaURL}}" target="_blank" class="grafana-link">Grafana</a>
+        <div class="user-info" id="userInfo" style="display: none;">
+            <img id="userPicture" class="user-avatar" alt="">
+            <span id="userName" class="user-name"></span>
+            <a href="/logout" class="logout-btn">Logout</a>
+        </div>
+    </div>
+</header>
+
+
+<div class="main-container three-column">
+    <!-- 1열: 설정 -->
+    <div class="col-settings">
+        <!-- Login Configuration -->
+        <div class="panel">
+            <div class="panel-header">
+                🔑 로그인 설정
+                <label class="toggle-switch" style="margin-left: auto;">
+                    <input type="checkbox" id="useLogin" onchange="toggleLoginConfig()">
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+            <div class="panel-content" id="loginConfig" style="display: none;">
+                <div style="display:flex;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:3px;gap:3px;margin-bottom:10px;">
+                    <button id="auth-tab-json" style="flex:1;padding:6px 0;border:none;border-radius:4px;background:#00C292;color:#000;font-size:11px;font-weight:500;cursor:pointer;" onclick="setAuthTab('json')">계정 JSON</button>
+                    <button id="auth-tab-range" style="flex:1;padding:6px 0;border:none;border-radius:4px;background:transparent;color:var(--text-subtle);font-size:11px;font-weight:500;cursor:pointer;" onclick="setAuthTab('range')">계정 범위</button>
+                </div>
+
+                <!-- JSON 모드 -->
+                <div class="form-group" id="auth-panel-json">
+                    <label class="form-label">로그인 계정 (JSON 배열)</label>
+                    <textarea id="loginAccounts" rows="4" placeholder='[
+  {"loginId": "user1", "password": "test1234"},
+  {"loginId": "user2", "password": "test1234"}
+]'></textarea>
+                    <div class="form-hint">
+                        여러 계정 입력 시 각각 로그인 후 토큰 순환 사용<br>
+                        POST /loadtest/login → data.accessToken 추출
+                    </div>
+                    <div class="login-account-info" id="loginAccountInfo"></div>
+                </div>
+
+                <!-- 계정 범위 모드 -->
+                <div class="form-group" id="auth-panel-range" style="display:none;">
+                    <label class="form-label">계정 범위</label>
+                    <div style="display:flex;align-items:center;gap:6px;">
+                        <input type="number" id="account-start" value="1" min="1" style="flex:1;padding:8px 10px;background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:13px;text-align:center;" oninput="updateRangeInfo()">
+                        <span style="color:var(--text-subtle);">~</span>
+                        <input type="number" id="account-end" value="100" min="1" style="flex:1;padding:8px 10px;background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:13px;text-align:center;" oninput="updateRangeInfo()">
+                        <span style="color:var(--text-subtle);font-size:12px;">번</span>
+                    </div>
+                    <div id="range-info" style="margin-top:6px;font-size:11px;color:var(--text-subtle);">
+                        <strong>100</strong>개 계정 자동 로그인 (ID: 1~100, 비밀번호: 1234)
+                    </div>
+                    <div style="margin-top:10px;display:flex;align-items:center;gap:8px;">
+                        <label class="form-label" style="margin:0;font-size:11px;white-space:nowrap;">Token Batch</label>
+                        <input type="number" id="token-batch-size" value="100" min="10" max="200" step="10" style="width:70px;padding:6px 8px;background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:12px;text-align:center;">
+                        <span style="color:var(--text-subtle);font-size:11px;">개씩 병렬 획득</span>
+                    </div>
+                </div>
+
+                <!-- Internal API Key (공통) -->
+                <div class="form-group" style="margin-top:8px;">
+                    <label class="form-label" style="font-size:11px;color:var(--text-subtle);">X-Internal-Api-Key (부하테스트 로그인용)</label>
+                    <input type="text" id="internal-api-key" value="uApXChyzuiHLp2pTwyoIO7hsv46BDTIIyA8zQK1i0kq07RwVJi7HE9zA7PStnR/Y" style="width:100%;padding:8px 10px;background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:10px;font-family:'SF Mono',Monaco,monospace;">
+                </div>
+            </div>
+        </div>
+
+        <!-- Endpoint Selection (HTMX SSOT) -->
+        <div class="panel">
+            <div class="panel-header">테스트 대상</div>
+            <div class="panel-content">
+                <div id="endpoint-selection"
+                     hx-get="/htmx/endpoints"
+                     hx-trigger="load"
+                     hx-swap="innerHTML swap:0s settle:0s">
+                    <div style="color: var(--text-subtle); font-size: 13px;">로딩중...</div>
+                </div>
+                <script>
+                    // Preserve expanded state and scroll position across HTMX swaps
+                    document.body.addEventListener('htmx:beforeRequest', function(e) {
+                        var sel = e.target.closest('#endpoint-selection') || (e.target.id === 'endpoint-selection' ? e.target : null);
+                        if (sel) {
+                            window._expandedGroups = [];
+                            document.querySelectorAll('#endpoint-selection .service-group.expanded').forEach(function(g) {
+                                window._expandedGroups.push(g.id);
+                            });
+                            // Save scroll position of endpoint-tree
+                            var tree = document.querySelector('#endpoint-selection .endpoint-tree');
+                            if (tree) window._treeScrollTop = tree.scrollTop;
+                        }
+                    });
+                    document.body.addEventListener('htmx:beforeSwap', function(e) {
+                        if (e.target.id === 'endpoint-selection') {
+                            // Pre-apply expanded classes to new content before swap
+                            var temp = document.createElement('div');
+                            temp.innerHTML = e.detail.xhr.responseText;
+                            (window._expandedGroups || []).forEach(function(id) {
+                                var el = temp.querySelector('#' + id);
+                                if (el) el.classList.add('expanded');
+                            });
+                            e.detail.serverResponse = temp.innerHTML;
+                        }
+                    });
+                    document.body.addEventListener('htmx:afterSettle', function(e) {
+                        if (e.target.id === 'endpoint-selection') {
+                            // Restore scroll position
+                            var tree = document.querySelector('#endpoint-selection .endpoint-tree');
+                            if (tree && window._treeScrollTop !== undefined) {
+                                tree.scrollTop = window._treeScrollTop;
+                            }
+                        }
+                    });
+                </script>
+            </div>
+        </div>
+
+        <!-- Test Configuration -->
+        <div class="panel">
+            <div class="panel-header">⚡ 테스트 설정</div>
+            <div class="panel-content">
+                <!-- 유형 가이드 (전체 폭) -->
+                <div id="testTypeInfo" style="font-size:13px;color:var(--text-primary, #111);margin-bottom:12px;padding:12px 14px;background:var(--bg-subtle, #f8fafc);border-left:4px solid var(--accent, #3b82f6);border-radius:6px;line-height:1.6;"></div>
+
+                <div class="config-grid">
+                    <div class="form-group">
+                        <label class="form-label">테스트 유형</label>
+                        <div class="custom-select">
+                            <select id="testType" name="testType" onchange="onTestTypeChange()">
+                                <option value="smoke">💨 스모크 (기본 동작 확인)</option>
+                                <option value="load" selected>📊 부하 (일반 트래픽)</option>
+                                <option value="stress">📈 스트레스 (한계점 확인)</option>
+                                <option value="spike">🚀 스파이크 (급격한 부하)</option>
+                                <option value="soak">🔄 내구성 (장시간 안정성)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" id="vusLabel">VUs (가상 사용자)</label>
+                        <input type="number" id="vus" name="vus" value="100" min="1" max="50000" onchange="onVUChange()">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Duration</label>
+                        <div class="custom-select">
+                            <select id="duration" name="duration" onchange="onDurationChange()">
+                                <optgroup label="1회 (Single Shot)">
+                                    <option value="1x" selected>VU당 1회만</option>
+                                </optgroup>
+                                <optgroup label="초 (Seconds)">
+                                    <option value="10s">10초</option>
+                                    <option value="20s">20초</option>
+                                    <option value="30s">30초</option>
+                                    <option value="40s">40초</option>
+                                    <option value="50s">50초</option>
+                                </optgroup>
+                                <optgroup label="분 (Minutes)">
+                                    <option value="1m">1분</option>
+                                    <option value="3m">3분</option>
+                                    <option value="5m">5분</option>
+                                    <option value="10m">10분</option>
+                                    <option value="20m">20분</option>
+                                    <option value="30m">30분</option>
+                                    <option value="50m">50분</option>
+                                    <option value="60m">60분</option>
+                                </optgroup>
+                            </select>
+                        </div>
+                        <details style="margin-top: 6px; font-size: 11px; color: var(--text-subtle); line-height: 1.5;">
+                            <summary style="cursor: pointer; color: var(--accent, #3b82f6);">목적별 Duration 추천 (클릭)</summary>
+                            <table style="margin-top: 6px; width: 100%; border-collapse: collapse;">
+                                <thead>
+                                    <tr style="background: var(--bg-subtle, #f8fafc);">
+                                        <th style="padding: 4px; text-align: left;">목적</th>
+                                        <th style="padding: 4px; text-align: left;">Duration</th>
+                                        <th style="padding: 4px; text-align: left;">이유</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td style="padding: 4px;">기능 smoke</td><td style="padding: 4px;"><strong>VU당 1회</strong></td><td style="padding: 4px;">깨짐 여부만 확인</td></tr>
+                                    <tr><td style="padding: 4px;">빠른 검증</td><td style="padding: 4px;"><strong>30s~1m</strong></td><td style="padding: 4px;">수~수백 iter, 기초 통계</td></tr>
+                                    <tr><td style="padding: 4px;">부하 측정 (기본)</td><td style="padding: 4px;"><strong>3m</strong></td><td style="padding: 4px;">steady state 진입 후 SLO 검증</td></tr>
+                                    <tr><td style="padding: 4px;">안정성 / 누수</td><td style="padding: 4px;"><strong>5~10m+</strong></td><td style="padding: 4px;">GC, 메모리 추세 관찰</td></tr>
+                                </tbody>
+                            </table>
+                            <div style="margin-top: 6px;">
+                                스트레스/스파이크/내구성 유형은 Stages 가 Duration 을 대체함.
+                            </div>
+                        </details>
+                    </div>
+                </div>
+
+                <!-- Stages Editor (stress/spike/soak 유형 선택 시 노출) -->
+                <div class="form-group" id="stagesEditorGroup" style="display: none; margin-top: 12px;">
+                    <label class="form-label" style="display: flex; justify-content: space-between; align-items: center;">
+                        <span>Stages (ramping-vus 스케줄)</span>
+                        <button type="button" class="btn btn-secondary" style="font-size: 11px; padding: 2px 8px;" onclick="applyStagesPreset()">프리셋 적용</button>
+                    </label>
+                    <textarea id="stagesJson" rows="6" style="width:100%; font-family:monospace; font-size:12px;"
+                              placeholder='[{"duration":"2m","target":500},{"duration":"3m","target":1000}]'></textarea>
+                    <div style="font-size: 11px; color: var(--text-subtle); margin-top: 4px;">
+                        각 stage = {duration, target VUs}. Duration 칸은 무시됨 (stages 총합이 실제 실행시간).
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="btn-group">
+            <button class="btn btn-primary" id="startBtn" onclick="startTest()">▶ 테스트 시작</button>
+            <button class="btn btn-danger" id="stopBtn" onclick="stopTest()" disabled>■ 중지</button>
+            <button class="btn btn-secondary" id="resetBtn" onclick="resetTest()" title="로그/통계/상태 초기화 (실행 중엔 비활성)">🔄 초기화</button>
+        </div>
+    </div>
+
+    <!-- 2열: 데이터 -->
+    <div class="col-data">
+        <!-- Flow 전용 설정 (queue/flow, seat/flow 등에서만 활성) -->
+        <div class="panel" id="flowConfigPanel" style="display: none;">
+            <div class="panel-header">🎯 Flow 테스트 설정</div>
+            <div class="panel-content">
+                <div class="form-group">
+                    <label class="form-label">Match ID (쉼표로 여러 개 가능)</label>
+                    <input type="text" id="matchId" name="matchId" value="100"
+                           style="width: 100%;" placeholder="예: 100,101,102" />
+                    <div style="font-size: 11px; color: var(--text-subtle); margin-top: 4px; line-height: 1.5;">
+                        매 iteration 마다 로테이션 (큐 재진입 방지). <strong>입력 시 요청 데이터의 matchId 를 덮어씀.</strong>
+                        <details style="margin-top: 6px;">
+                            <summary style="cursor: pointer; color: var(--accent, #3b82f6);">추천 프리셋 (목적별 full 설정)</summary>
+                            <table style="margin-top: 6px; font-size: 11px; width: 100%; border-collapse: collapse;">
+                                <thead>
+                                    <tr style="background: var(--bg-subtle, #f8fafc);">
+                                        <th style="padding: 4px; text-align: left;">목적</th>
+                                        <th style="padding: 4px; text-align: left;">유형</th>
+                                        <th style="padding: 4px; text-align: left;">VU</th>
+                                        <th style="padding: 4px; text-align: left;">Duration</th>
+                                        <th style="padding: 4px; text-align: left;">matchIds</th>
+                                        <th style="padding: 4px; text-align: left;">비고</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td style="padding: 4px;">기능 smoke</td>
+                                        <td style="padding: 4px;">스모크</td>
+                                        <td style="padding: 4px;">1~10</td>
+                                        <td style="padding: 4px;">VU당 1회</td>
+                                        <td style="padding: 4px;"><code>100</code></td>
+                                        <td style="padding: 4px;">깨짐만 확인</td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 4px;">빠른 검증</td>
+                                        <td style="padding: 4px;">부하</td>
+                                        <td style="padding: 4px;">100~300</td>
+                                        <td style="padding: 4px;">1m</td>
+                                        <td style="padding: 4px;"><code>100,101,102,103,104</code> (5개)</td>
+                                        <td style="padding: 4px;">5분 내 결과</td>
+                                    </tr>
+                                    <tr style="background: rgba(59,130,246,0.08);">
+                                        <td style="padding: 4px;"><strong>부하 측정 (기본)</strong></td>
+                                        <td style="padding: 4px;">부하</td>
+                                        <td style="padding: 4px;"><strong>1,000</strong></td>
+                                        <td style="padding: 4px;"><strong>3m</strong></td>
+                                        <td style="padding: 4px;"><code>100,101,102,103,104,105,106</code> (7개, 소수)</td>
+                                        <td style="padding: 4px;">SLO 검증 표준</td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 4px;">한계 찾기</td>
+                                        <td style="padding: 4px;">스트레스</td>
+                                        <td style="padding: 4px;">stages 0→3000</td>
+                                        <td style="padding: 4px;">- (stages)</td>
+                                        <td style="padding: 4px;"><code>11개+</code></td>
+                                        <td style="padding: 4px;">용량 산정</td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 4px;">스파이크</td>
+                                        <td style="padding: 4px;">스파이크</td>
+                                        <td style="padding: 4px;">stages 100→2000 즉시</td>
+                                        <td style="padding: 4px;">- (stages)</td>
+                                        <td style="padding: 4px;"><code>7개</code></td>
+                                        <td style="padding: 4px;">티켓팅 오픈 시뮬</td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 4px;">내구성 / 누수</td>
+                                        <td style="padding: 4px;">내구성</td>
+                                        <td style="padding: 4px;">300~500</td>
+                                        <td style="padding: 4px;">10~60m</td>
+                                        <td style="padding: 4px;"><code>11개+</code></td>
+                                        <td style="padding: 4px;">GC / leak 관찰</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <div style="margin-top: 6px; color: var(--text-subtle); line-height: 1.5;">
+                                <strong>핵심 규칙</strong><br/>
+                                • matchId 개수는 <strong>소수(prime)</strong> 권장 (3, 5, 7, 11, 13, ...) — VU 와 서로소로 조합 중복 최소화<br/>
+                                • VU × Duration 이 클수록 matchId 더 많이 필요 (token 순환 주기 넘는 경우)<br/>
+                                • 내구성(soak) 오래 돌릴 땐 matchId 11~13개 넣어 조합 충돌 완화
+                            </div>
+
+                        </details>
+
+                        <details style="margin-top: 6px;">
+                            <summary style="cursor: pointer; color: var(--accent, #3b82f6);">VU × Duration × 토큰 × matchId 통합 프리셋</summary>
+                            <table style="margin-top: 6px; font-size: 11px; width: 100%; border-collapse: collapse;">
+                                <thead>
+                                    <tr style="background: var(--bg-subtle, #f8fafc);">
+                                        <th style="padding: 4px; text-align: left;">목적</th>
+                                        <th style="padding: 4px; text-align: left;">VU</th>
+                                        <th style="padding: 4px; text-align: left;">Duration</th>
+                                        <th style="padding: 4px; text-align: left;">토큰</th>
+                                        <th style="padding: 4px; text-align: left;">matchId</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td style="padding: 4px;">스모크</td><td style="padding: 4px;">100</td><td style="padding: 4px;">30s</td><td style="padding: 4px;">1~300</td><td style="padding: 4px;"><strong>3</strong></td></tr>
+                                    <tr><td style="padding: 4px;">빠른 검증</td><td style="padding: 4px;">500</td><td style="padding: 4px;">1m</td><td style="padding: 4px;">1~2,000</td><td style="padding: 4px;"><strong>5</strong></td></tr>
+                                    <tr style="background: rgba(59,130,246,0.08);"><td style="padding: 4px;"><strong>기본 부하</strong></td><td style="padding: 4px;"><strong>1,000</strong></td><td style="padding: 4px;"><strong>3m</strong></td><td style="padding: 4px;"><strong>1~5,000</strong></td><td style="padding: 4px;"><strong>11</strong></td></tr>
+                                    <tr><td style="padding: 4px;">중부하</td><td style="padding: 4px;">2,000</td><td style="padding: 4px;">3m</td><td style="padding: 4px;">1~10,000</td><td style="padding: 4px;"><strong>11</strong></td></tr>
+                                    <tr><td style="padding: 4px;">피크 시뮬</td><td style="padding: 4px;">3,000</td><td style="padding: 4px;">3m</td><td style="padding: 4px;">1~15,000</td><td style="padding: 4px;"><strong>13</strong></td></tr>
+                                    <tr><td style="padding: 4px;">대규모</td><td style="padding: 4px;">5,000</td><td style="padding: 4px;">3m</td><td style="padding: 4px;">1~15,000</td><td style="padding: 4px;"><strong>17</strong></td></tr>
+                                    <tr><td style="padding: 4px;">스트레스</td><td style="padding: 4px;">stages 3k→5k</td><td style="padding: 4px;">5m</td><td style="padding: 4px;">1~15,000</td><td style="padding: 4px;"><strong>17</strong></td></tr>
+                                    <tr><td style="padding: 4px;">내구성</td><td style="padding: 4px;">500</td><td style="padding: 4px;">30m</td><td style="padding: 4px;">1~5,000</td><td style="padding: 4px;"><strong>37</strong></td></tr>
+                                </tbody>
+                            </table>
+                            <div style="margin-top: 6px; font-size: 11px; color: var(--text-subtle);">
+                                <strong>공식</strong>: <code>matchId ≥ (VU × Duration초) ÷ (토큰수 × 2.5초)</code><br/>
+                                토큰 ≥ VU × 5 이면 편함. matchId는 소수(prime) 권장.
+                            </div>
+                        </details>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Request Data per Endpoint (HTMX SSOT) -->
+        <div class="panel" id="requestDataPanel">
+            <div class="panel-header">
+                요청 데이터
+                <a id="swaggerLink" href="https://swagger.dev.example.com/swagger-ui/index.html" target="_blank" class="swagger-btn" title="Swagger API 문서">Swagger</a>
+            </div>
+            <div class="panel-content">
+                <div id="requestDataContent"
+                     hx-get="/htmx/request-data"
+                     hx-trigger="load, endpoint-changed from:body"
+                     hx-swap="innerHTML">
+                    <div class="no-endpoint-hint">엔드포인트를 선택하세요</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Nodes -->
+        <div class="panel">
+            <div class="panel-header">
+                <div class="node-panel-header">
+                    <div class="node-header-left">
+                        🖥️ 노드 상태
+                    </div>
+                    <button onclick="refreshNodes()" style="background: none; border: none; color: var(--primary); font-size: 12px; cursor: pointer;">새로고침</button>
+                </div>
+            </div>
+            <div class="panel-content">
+                {{if not .LocalMode}}
+                <div class="node-control-row">
+                    <div class="node-info-item">
+                        <span class="node-info-label">Instance</span>
+                        <span class="node-info-value" id="nodeInstanceType">m6g.2xlarge</span>
+                    </div>
+                    <div class="node-info-item">
+                        <span class="node-info-label">Spot</span>
+                        <span class="node-info-value node-spot-badge">ON</span>
+                    </div>
+                    <div class="node-info-item">
+                        <span class="node-info-label">VU 용량</span>
+                        <span class="node-info-value" id="nodeVUCapacity">~10,000/node</span>
+                    </div>
+                </div>
+                <div class="node-scale-row">
+                    <div class="node-scale-input-group">
+                        <button id="decreaseNodesBtn" class="node-scale-btn" onclick="scaleNodesDown()" title="노드 감소">−</button>
+                        <input type="number" id="nodeCountInput" class="node-count-input" value="2" min="0" max="10" onchange="onNodeCountChange()">
+                        <button id="increaseNodesBtn" class="node-scale-btn" onclick="scaleNodesUp()" title="노드 추가">+</button>
+                    </div>
+                    <div class="node-scale-info">
+                        <span>현재: <strong id="currentNodeCount">0</strong></span>
+                        <span class="node-scale-separator">/</span>
+                        <span>최대: <strong id="maxNodeCount">10</strong></span>
+                    </div>
+                    <button id="applyNodeScaleBtn" class="btn btn-small btn-primary" onclick="applyNodeScale()" style="display: none;">적용</button>
+                </div>
+                {{else}}
+                <div class="node-control-row local-mode-info">
+                    <div class="node-info-item">
+                        <span class="node-info-label">모드</span>
+                        <span class="node-info-value"><span class="mode-badge local">LOCAL</span></span>
+                    </div>
+                    <div class="node-info-item">
+                        <span class="node-info-label">권장 VU</span>
+                        <span class="node-info-value">~1,000 VUs</span>
+                    </div>
+                    <div class="node-info-item">
+                        <span class="node-info-label">제한</span>
+                        <span class="node-info-value">CPU/메모리</span>
+                    </div>
+                </div>
+                <div class="local-mode-note">
+                    대규모 테스트(4,000+ VUs)는 EKS 모드 권장
+                </div>
+                {{end}}
+                <div id="nodeScalingStatus"></div>
+                <div class="node-list" id="nodesList"
+                     hx-get="/htmx/nodes"
+                     hx-trigger="load, every 10s"
+                     hx-swap="innerHTML">
+                    <div style="color: var(--text-subtle); font-size: 13px;">로딩중...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Test Results Download -->
+        <div class="panel" id="downloadPanel">
+            <div class="panel-header">
+                📥 테스트 결과
+                <div class="header-download-btns" id="downloadBtns" style="display: flex;">
+                    <button class="btn-header-download" onclick="downloadTestResult()" title="결과 리포트 (MD)">📄 MD</button>
+                    <button class="btn-header-download" onclick="downloadRawLog()" title="k6 로그 (TXT)">📋 TXT</button>
+                    <button class="btn-header-download" onclick="downloadErrorLog()" title="에러 로그 (TXT)">🚨 에러</button>
+                </div>
+            </div>
+            <div class="panel-content">
+                <div class="result-summary" id="resultSummary">
+                    <div class="result-placeholder">테스트 완료 후 결과가 표시됩니다</div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- 3열: 모니터링 -->
+    <div class="col-monitor">
+        <!-- Log Output -->
+        <div class="panel panel-log">
+            <div class="panel-header">
+                📝 로그
+                <div style="margin-left: auto; display: flex; gap: 8px;">
+                    <button onclick="downloadLogs()" style="background: none; border: none; color: var(--text-subtle); font-size: 12px; cursor: pointer;">💾 다운로드</button>
+                    <button onclick="clearLogs()" style="background: none; border: none; color: var(--text-subtle); font-size: 12px; cursor: pointer;">🗑️ 지우기</button>
+                </div>
+            </div>
+            <div class="panel-content panel-content-log">
+                <div class="log-container" id="logOutput">
+                    <div class="log-line muted">테스트 시작을 기다리는 중...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Stats Dashboard (전체 너비) -->
+<div class="stats-dashboard-full" id="statsDashboardPanel">
+    <div class="panel">
+        <div class="panel-header">
+            <span id="statsHeaderTitle">테스트 결과 통계</span>
+            <div style="margin-left: auto; display: flex; gap: 8px; align-items: center;">
+                <span class="stats-mode-badge" id="statsModeLabel" style="display:none;"></span>
+                <span class="stats-live-dot" id="statsLiveDot" style="display:none;">LIVE</span>
+                <button onclick="toggleStatsView('overview')" class="stats-tab-btn active" id="statsTabOverview">요약</button>
+                <button onclick="toggleStatsView('services')" class="stats-tab-btn" id="statsTabServices">서비스별</button>
+                <button onclick="toggleStatsView('phases')" class="stats-tab-btn" id="statsTabPhases">Phase별</button>
+                <button onclick="toggleStatsView('recommendation')" class="stats-tab-btn" id="statsTabRec">추천</button>
+                <button onclick="toggleStatsView('errors')" class="stats-tab-btn" id="statsTabErrors">에러</button>
+            </div>
+        </div>
+        <div class="panel-content" style="max-height: none; overflow-y: auto;">
+            <div id="statsDashboardContent">
+                {{if .LocalMode}}
+                <div class="stats-placeholder">테스트 시작 후 실시간 통계가 표시됩니다</div>
+                {{else}}
+                <div class="stats-placeholder">클러스터 모드: 테스트 완료 후 최종 결과가 표시됩니다</div>
+                {{end}}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Initialize services data from Go template -->
+<script>
+    // Mode and services data injected from Go template
+    var isLocalMode = {{.LocalMode}};
+    var defaultEnvironment = 'staging';
+    var environmentConfigs = {
+        dev: {
+            targetUrl: 'https://api.dev.example.com',
+            swaggerUrl: 'https://swagger.dev.example.com/swagger-ui/index.html',
+            grafanaUrl: 'https://grafana.dev.example.com',
+            k6DashboardUrl: 'https://grafana.dev.example.com/d/k6-loadtest-combined/c5b3ab7?orgId=1&from=now-15m&to=now&timezone=Asia%2FSeoul&var-datasource=prometheus&var-namespace=$__all&var-app=$__all&var-testid=$__all&refresh=5s'
+        },
+        staging: {
+            targetUrl: 'https://api.staging.example.com',
+            swaggerUrl: 'https://swagger.staging.example.com/swagger-ui/index.html',
+            grafanaUrl: 'https://grafana.staging.example.com',
+            k6DashboardUrl: 'https://grafana.staging.example.com/d/k6-loadtest-combined/c5b3ab7?orgId=1&from=now-15m&to=now&timezone=Asia%2FSeoul&var-datasource=prometheus&var-namespace=$__all&var-app=$__all&var-testid=$__all&refresh=5s'
+        }
+    };
+    var allServices = [];
+    {{range .Services}}
+    {{$svc := .}}
+    (function() {
+        var service = {
+            id: '{{.Name}}',
+            name: '{{.DisplayName}}',
+            description: '{{.Description}}',
+            endpoints: []
+        };
+        {{range .Endpoints}}
+        service.endpoints.push({
+            id: '{{$svc.Name}}-{{.Name}}',
+            service: '{{$svc.Name}}',
+            name: '{{.Name}}',
+            method: '{{.Method}}',
+            path: '{{.Path}}',
+            requireAuth: {{.RequiresAuth}},
+        schema: {{.SchemaJSON}}
+    });
+        {{end}}
+        allServices.push(service);
+    })();
+    {{end}}
+</script>
+<!-- Modular JS Files (order matters) -->
+<!-- Core: config, utils, theme -->
+<script src="/static/js/core/config.js"></script>
+<script src="/static/js/core/utils.js"></script>
+<script src="/static/js/core/theme.js"></script>
+<!-- API: api, auth, endpoints -->
+<script src="/static/js/api/api.js"></script>
+<script src="/static/js/api/auth.js"></script>
+<script src="/static/js/api/endpoints.js"></script>
+<!-- Features: stats, nodes, test-runner -->
+<script src="/static/js/features/stats.js"></script>
+<script src="/static/js/features/nodes.js"></script>
+<script src="/static/js/features/test-runner.js"></script>
+<!-- UI: ui, confirmation, app-main -->
+<script src="/static/js/ui/ui.js"></script>
+<script src="/static/js/ui/confirmation.js"></script>
+<script src="/static/js/ui/app-main.js"></script>
+</body>
+</html>

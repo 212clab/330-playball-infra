@@ -1,0 +1,122 @@
+# queue - Dev 환경
+contextPath: "/queue"
+replicaCount: 1
+
+image:
+  name: "dev/playball/queue"
+  tag: "fee0413"
+  pullPolicy: Always
+
+imagePullSecrets:
+  - name: ecr-pull-secret
+
+# Worker 노드에 배치
+nodeSelector:
+  kubernetes.io/hostname: worker-node-1
+
+resources:
+  requests:
+    cpu: 500m
+    memory: 512Mi
+  limits:
+    cpu: "2"
+    memory: 2Gi
+
+# Istio
+istio:
+  sidecar: true
+  gateway:
+    enabled: false
+
+# Service
+servicePort: &port 8081
+service:
+  type: ClusterIP
+  port: *port
+
+# Health checks (contextPath가 자동으로 추가됨)
+livenessProbe:
+  httpGet:
+    path: /actuator/health/liveness
+    port: *port
+  initialDelaySeconds: 60
+  periodSeconds: 10
+  failureThreshold: 3
+
+readinessProbe:
+  httpGet:
+    path: /actuator/health/readiness
+    port: *port
+  initialDelaySeconds: 30
+  periodSeconds: 5
+  failureThreshold: 3
+
+# Environment variables - Redis Queue 매핑
+env:
+  - name: REDIS_HOST
+    valueFrom:
+      secretKeyRef:
+        name: service-config
+        key: REDIS_QUEUE_HOST
+  - name: REDIS_PORT
+    valueFrom:
+      secretKeyRef:
+        name: service-config
+        key: REDIS_QUEUE_PORT
+  # Spring Boot 자동 바인딩 덮어쓰기 (SPRING_DATA_REDIS_* 우선 적용 방지)
+  - name: SPRING_DATA_REDIS_HOST
+    valueFrom:
+      secretKeyRef:
+        name: service-config
+        key: REDIS_QUEUE_HOST
+  - name: SPRING_DATA_REDIS_PORT
+    valueFrom:
+      secretKeyRef:
+        name: service-config
+        key: REDIS_QUEUE_PORT
+  # Kafka consumer group override
+  - name: KAFKA_CONSUMER_GROUP_ID
+    value: "queue-service"
+  # Queue properties
+  - name: QUEUE_READY_TTL_SECONDS
+    value: "60"
+  - name: QUEUE_ADMISSION_TTL_SECONDS
+    value: "900"
+  - name: QUEUE_EXPIRED_MARKER_TTL_SECONDS
+    value: "300"
+  - name: QUEUE_PROMOTION_BATCH_SIZE
+    value: "1000"
+  - name: QUEUE_PROMOTION_INTERVAL_MS
+    value: "1000"
+  - name: QUEUE_ACTIVE_MATCH_KEY
+    value: "queue:match"
+  - name: QUEUE_WAIT_KEY_PREFIX
+    value: "queue:wait"
+  - name: QUEUE_READY_KEY_PREFIX
+    value: "queue:ready"
+  - name: QUEUE_EXPIRED_KEY_PREFIX
+    value: "queue:expired"
+  - name: QUEUE_READY_INDEX_KEY_PREFIX
+    value: "queue:ready:index"
+  - name: QUEUE_POLLING_READY_MS
+    value: "1000"
+
+envFrom:
+  - configMapRef:
+      name: service-config
+  - secretRef:
+      name: service-config
+
+# Prometheus Metrics (Spring Boot Actuator)
+# management 포트 분리 (서비스 포트와 별도로 actuator 노출)
+metrics:
+  enabled: true
+  port: 9090
+  path: /actuator/prometheus
+  interval: 15s
+
+# OpenTelemetry Java Agent
+otel:
+  enabled: true
+  agentVersion: "2.11.0"
+  collectorEndpoint: "http://otel-collector.monitoring.svc.cluster.local:4317"

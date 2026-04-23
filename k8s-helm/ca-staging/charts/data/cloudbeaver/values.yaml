@@ -1,0 +1,72 @@
+# CloudBeaver for Staging
+# Google OAuth via OAuth2 Proxy sidecar
+# PVC 미사용 - ConfigMap 초기 설정으로 운영 (SPOT 노드 호환)
+replicaCount: 1
+
+image:
+  repository: dbeaver/cloudbeaver
+  tag: "24.0.0"
+  pullPolicy: IfNotPresent
+
+# OAuth2 Proxy sidecar
+oauth2Proxy:
+  enabled: true
+  image:
+    repository: quay.io/oauth2-proxy/oauth2-proxy
+    tag: "v7.6.0"
+  port: 4180
+  config:
+    provider: google
+    cookieSecure: true
+    cookieDomain: ".staging.example.com"
+    cookieRefresh: "1h"
+    cookieExpire: "4h"
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 100m
+      memory: 128Mi
+  # ESO: staging/infra/oauth-teams
+  eso:
+    enabled: true
+    secretStoreRef:
+      name: "aws-secrets-manager"
+      kind: "ClusterSecretStore"
+    remoteRef:
+      key: "staging/infra/oauth-teams"
+
+service:
+  type: ClusterIP
+  port: 4180  # OAuth2 Proxy port
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 512Mi
+  limits:
+    cpu: 500m
+    memory: 1536Mi
+
+persistence:
+  enabled: false
+
+initialConfig:
+  enabled: true
+  dataSources: |
+    {"folders":{},"connections":{}}
+
+nodeSelector:
+  role: monitoring
+
+tolerations:
+  - key: role
+    value: monitoring
+    effect: NoSchedule
+
+# Istio VirtualService
+virtualService:
+  enabled: true
+  host: "cloudbeaver.staging.example.com"
+  gateway: "istio-system/api-gateway"

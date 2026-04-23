@@ -1,0 +1,5 @@
+apiVersion: v2
+name: k6-sealed-secrets
+description: Sealed Secrets for k6-loadtest cluster (OAuth credentials)
+type: application
+version: 0.1.0

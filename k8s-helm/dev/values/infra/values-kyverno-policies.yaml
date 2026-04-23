@@ -1,0 +1,53 @@
+# Kyverno Policies - Dev Environment
+# ValidatingPolicy (CEL based) - Kyverno 1.17+
+# dev 환경에서는 Ignore 모드로 위반 로깅만 수행
+
+# Ignore: 정책 위반 시에도 리소스 생성 허용 (audit 모드와 유사)
+# Fail: 정책 위반 시 리소스 생성 차단 (enforce 모드와 유사)
+failurePolicy: Ignore
+
+# validationAction: 정책 위반 시 동작 (Audit: 로깅만, Deny: 차단)
+validationAction: Audit
+
+policies:
+  requireLabels:
+    enabled: true
+    requiredLabels:
+      - app
+      - version
+
+  disallowPrivileged:
+    enabled: true
+
+  disallowLatestTag:
+    enabled: true
+
+  requireResourceLimits:
+    enabled: true
+    defaultLimits:
+      memory: "512Mi"
+      cpu: "500m"
+
+  requireProbes:
+    enabled: false  # dev에서는 비활성화
+
+  protectCriticalNamespaces:
+    enabled: true
+
+  requireArgocdManagement:
+    enabled: true
+
+excludeNamespaces:
+  - kube-system
+  - kube-public
+  - kube-node-lease
+  - kyverno
+  - argocd
+  - istio-system
+  - monitoring
+  - external-secrets
+  - karpenter
+  - cert-manager
+  - local-path-storage
+  - data
+  # Cilium eBPF (kube-system에 설치됨, 이미 위에서 제외)

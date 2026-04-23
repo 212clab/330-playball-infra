@@ -1,0 +1,52 @@
+{{define "partials/request-data"}}
+{{if .SelectedEndpoints}}
+<div class="endpoint-tabs" id="endpointTabs">
+    {{range $i, $ep := .SelectedEndpoints}}
+    <button class="endpoint-tab {{if eq $i $.ActiveIndex}}active{{end}}"
+            hx-get="/htmx/request-data?tab={{$i}}"
+            hx-target="#requestDataContent"
+            hx-swap="innerHTML">
+        <span class="method-badge {{$ep.Method | lower}}">{{$ep.Method}}</span>
+        {{$ep.Endpoint}}
+    </button>
+    {{end}}
+</div>
+<div class="endpoint-tab-content" id="endpointTabContent">
+    {{if .ActiveEndpoint}}
+    <div class="request-data-editor">
+        <div class="editor-header">
+            <span class="editor-path">{{.ActiveEndpoint.Method}} {{.ActiveEndpoint.Path}}</span>
+        </div>
+        <textarea class="json-editor" id="jsonEditor" name="requestData"
+                  placeholder='{"key": "value"}'
+                  hx-post="/htmx/request-data/save"
+                  hx-trigger="keyup changed delay:500ms"
+                  hx-vals='{"service": "{{.ActiveEndpoint.Service}}", "endpoint": "{{.ActiveEndpoint.Endpoint}}"}'
+                  hx-swap="none">{{.RequestData}}</textarea>
+        {{if .Schema}}
+        <div class="schema-hint">
+            <div class="schema-title">필드 정보:</div>
+            <div class="schema-fields">
+                {{range $name, $field := .Schema}}
+                <div class="schema-field-item">
+                    <span class="field-name">{{$name}}</span>
+                    <span class="field-type">{{$field.Type}}</span>
+                    {{if $field.Required}}<span class="field-required">필수</span>{{end}}
+                    {{if $field.Example}}<span class="field-example">예: {{$field.Example}}</span>{{end}}
+                </div>
+                {{end}}
+            </div>
+        </div>
+        {{end}}
+    </div>
+    {{else}}
+    <div class="no-endpoint-hint">탭을 선택하세요</div>
+    {{end}}
+</div>
+{{else}}
+<div class="endpoint-tabs" id="endpointTabs"></div>
+<div class="endpoint-tab-content" id="endpointTabContent">
+    <div class="no-endpoint-hint">엔드포인트를 선택하세요</div>
+</div>
+{{end}}
+{{end}}

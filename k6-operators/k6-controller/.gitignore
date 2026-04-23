@@ -1,0 +1,21 @@
+# Build
+bin/
+*.exe
+k6-controller
+scripts/dist/
+
+# Dependencies
+node_modules/
+
+# Local dev
+.local.pid
+.local.log
+results/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# OS
+.DS_Store

@@ -1,0 +1,4 @@
+apiVersion: v2
+name: k6-dashboards
+description: Grafana dashboards for k6 loadtest cluster
+version: 1.0.0

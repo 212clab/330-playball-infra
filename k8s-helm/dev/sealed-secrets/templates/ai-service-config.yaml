@@ -1,0 +1,32 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  creationTimestamp: null
+  name: ai-service-config
+  namespace: dev-ai
+spec:
+  encryptedData:
+    AI_PG_DBNAME: SEALED_SECRET_PLACEHOLDER
+    AI_PG_HOST: SEALED_SECRET_PLACEHOLDER
+    AI_PG_PASSWORD: SEALED_SECRET_PLACEHOLDER
+    AI_PG_PORT: SEALED_SECRET_PLACEHOLDER
+    AI_PG_USERNAME: SEALED_SECRET_PLACEHOLDER
+    AI_REDIS_HOST: SEALED_SECRET_PLACEHOLDER
+    AI_REDIS_PORT: SEALED_SECRET_PLACEHOLDER
+    AI_S3_BUCKET: SEALED_SECRET_PLACEHOLDER
+    AWS_ACCESS_KEY_ID: SEALED_SECRET_PLACEHOLDER
+    AWS_SECRET_ACCESS_KEY: SEALED_SECRET_PLACEHOLDER
+  template:
+    metadata:
+      annotations:
+        argocd.argoproj.io/tracking-id: ai-service-secrets:external-secrets.io/ExternalSecret:dev-ai/ai-service-config
+        force-sync: "1775563594"
+        reconcile.external-secrets.io/data-hash: SEALED_SECRET_PLACEHOLDER
+      creationTimestamp: null
+      labels:
+        reconcile.external-secrets.io/created-by: SEALED_SECRET_PLACEHOLDER
+        reconcile.external-secrets.io/managed: "true"
+      name: ai-service-config
+      namespace: dev-ai
+    type: Opaque

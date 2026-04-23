@@ -1,0 +1,72 @@
+# Kafka UI Staging Environment
+# Google OAuth 인증 필요
+
+image:
+  repository: provectuslabs/kafka-ui
+  tag: v0.7.2
+  pullPolicy: IfNotPresent
+
+kafka:
+  bootstrapServers: kafka-headless.messaging.svc.cluster.local:9092
+  clusterName: playball-staging
+
+# OAuth2 Proxy sidecar (Google 로그인 필수)
+oauth2Proxy:
+  enabled: true
+  image:
+    repository: quay.io/oauth2-proxy/oauth2-proxy
+    tag: "v7.6.0"
+  port: 4180
+  config:
+    provider: google
+    cookieSecure: true
+    cookieDomain: ".staging.example.com"
+    cookieRefresh: "1h"
+    cookieExpire: "4h"
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 100m
+      memory: 128Mi
+  # ESO: staging/infra/oauth-teams
+  eso:
+    enabled: true
+    secretStoreRef:
+      name: "aws-secrets-manager"
+      kind: "ClusterSecretStore"
+    remoteRef:
+      key: "staging/infra/oauth-teams"
+
+service:
+  port: 4180
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+virtualService:
+  enabled: true
+  host: kafka-ui.staging.example.com
+  gateway: istio-system/api-gateway
+
+nodeSelector:
+  role: monitoring
+
+tolerations:
+  - key: role
+    value: monitoring
+    effect: NoSchedule
+
+probes:
+  liveness:
+    initialDelaySeconds: 120
+    periodSeconds: 10
+  readiness:
+    initialDelaySeconds: 60
+    periodSeconds: 5

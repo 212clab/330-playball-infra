@@ -1,0 +1,16 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  creationTimestamp: null
+  name: cloudflare-ddns-credentials
+  namespace: istio-system
+spec:
+  encryptedData:
+    api-token: SEALED_SECRET_PLACEHOLDER
+  template:
+    metadata:
+      creationTimestamp: null
+      name: cloudflare-ddns-credentials
+      namespace: istio-system
+    type: Opaque

@@ -1,0 +1,89 @@
+{{define "partials/endpoint-selection"}}
+<div class="selection-header">
+    <span class="selection-count" id="selection-count">{{.SelectedCount}}개 API 선택됨 (최대 5개)</span>
+    <div class="selection-actions">
+        <button class="selection-btn"
+                hx-post="/htmx/endpoints/clear"
+                hx-target="#endpoint-selection"
+                hx-swap="innerHTML swap:0s settle:0s">선택 해제</button>
+    </div>
+</div>
+
+<div class="endpoint-tree" id="endpoint-tree">
+    {{range .Services}}
+    {{$svc := .}}
+    {{$selectedInService := 0}}
+    {{range .Endpoints}}
+        {{if index $.SelectedMap (printf "%s-%s" $svc.Name .Name)}}
+            {{$selectedInService = add $selectedInService 1}}
+        {{end}}
+    {{end}}
+    <div class="service-group {{if gt $selectedInService 0}}has-selected{{end}}" id="service-{{.Name}}">
+        <div class="service-header" onclick="this.parentElement.classList.toggle('expanded')">
+            <span class="service-toggle">▶</span>
+            <div class="service-info">
+                <div class="service-name">{{.DisplayName}}</div>
+                <div class="service-desc">{{.Description}}</div>
+            </div>
+            <span class="service-count" id="count-{{.Name}}">{{$selectedInService}}/{{len .Endpoints}}</span>
+        </div>
+        <div class="endpoint-list">
+            {{range .Endpoints}}
+            {{$isSelected := index $.SelectedMap (printf "%s-%s" $svc.Name .Name)}}
+            {{$isDisabled := and (ge $.SelectedCount 5) (not $isSelected)}}
+            <label class="endpoint-checkbox-item {{if $isSelected}}selected{{end}} {{if $isDisabled}}disabled{{end}}"
+                   id="item-{{$svc.Name}}-{{.Name}}"
+                   hx-post="/htmx/endpoints/toggle"
+                   hx-vals='{"service":"{{$svc.Name}}","endpoint":"{{.Name}}","method":"{{.Method}}","path":"{{.Path}}"}'
+                   hx-target="#endpoint-selection"
+                   hx-swap="innerHTML"
+                   {{if $isDisabled}}hx-disabled-elt="this"{{end}}>
+                <input type="checkbox" class="endpoint-checkbox"
+                       {{if $isSelected}}checked{{end}}
+                       {{if $isDisabled}}disabled{{end}}
+                       style="pointer-events: none;">
+                <div class="endpoint-info">
+                    <div class="endpoint-name">
+                        <span class="method-badge {{.Method | lower}}">{{.Method}}</span>
+                        {{.Name}}
+                        {{if .RequiresAuth}}<span class="auth-badge">AUTH</span>{{end}}
+                    </div>
+                    <div class="endpoint-path">{{.Path}}</div>
+                </div>
+            </label>
+            {{end}}
+        </div>
+    </div>
+    {{end}}
+</div>
+
+<div class="max-warning {{if ge .SelectedCount 5}}show{{end}}" id="max-warning">
+    최대 5개의 엔드포인트만 선택할 수 있습니다
+</div>
+
+{{if gt .SelectedCount 0}}
+<div class="selected-endpoints" id="selected-endpoints">
+    <div class="selected-endpoints-title">선택된 API ({{.SelectedCount}}개)</div>
+    <div class="selected-list" id="selected-list">
+        {{range $idx, $ep := .SelectedEndpoints}}
+        <div class="selected-item" data-id="{{$ep.Service}}-{{$ep.Endpoint}}">
+            <span class="selected-order">{{add $idx 1}}</span>
+            <div class="selected-ep-info">
+                <div class="selected-ep-name">
+                    <span class="method-badge {{$ep.Method | lower}}">{{$ep.Method}}</span>
+                    {{$ep.Endpoint}}
+                </div>
+                <div class="selected-ep-path">{{$ep.Path}}</div>
+            </div>
+            <button class="selected-remove"
+                    hx-post="/htmx/endpoints/toggle"
+                    hx-vals='{"service":"{{$ep.Service}}","endpoint":"{{$ep.Endpoint}}","method":"{{$ep.Method}}","path":"{{$ep.Path}}"}'
+                    hx-target="#endpoint-selection"
+                    hx-swap="innerHTML"
+                    title="제거">x</button>
+        </div>
+        {{end}}
+    </div>
+</div>
+{{end}}
+{{end}}

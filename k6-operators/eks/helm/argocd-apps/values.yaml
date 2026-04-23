@@ -1,0 +1,27 @@
+git:
+  repoURL: https://github.com/my-org/k6-operators.git
+  targetRevision: argocd-sync
+
+destination:
+  server: https://kubernetes.default.svc
+
+project: default
+
+# Component toggles
+components:
+  # 가벼운 버전 (개별 차트)
+  prometheus:
+    enabled: true
+  grafana:
+    enabled: true
+  # 무거운 버전 (비활성화)
+  prometheusStack:
+    enabled: false
+  albIngress:
+    enabled: true
+  sealedSecrets:
+    enabled: true
+  k6Operator:
+    enabled: true
+  k6Controller:
+    enabled: true

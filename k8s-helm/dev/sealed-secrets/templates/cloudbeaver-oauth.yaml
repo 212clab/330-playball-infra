@@ -1,0 +1,25 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  creationTimestamp: null
+  name: cloudbeaver-oauth
+  namespace: data
+spec:
+  encryptedData:
+    OAUTH2_PROXY_CLIENT_ID: SEALED_SECRET_PLACEHOLDER
+    OAUTH2_PROXY_CLIENT_SECRET: SEALED_SECRET_PLACEHOLDER
+    OAUTH2_PROXY_COOKIE_SECRET: SEALED_SECRET_PLACEHOLDER
+  template:
+    metadata:
+      annotations:
+        argocd.argoproj.io/tracking-id: cloudbeaver:external-secrets.io/ExternalSecret:data/cloudbeaver-oauth
+        reconcile.external-secrets.io/data-hash: SEALED_SECRET_PLACEHOLDER
+      creationTimestamp: null
+      labels:
+        app: cloudbeaver
+        reconcile.external-secrets.io/created-by: SEALED_SECRET_PLACEHOLDER
+        reconcile.external-secrets.io/managed: "true"
+      name: cloudbeaver-oauth
+      namespace: data
+    type: Opaque

@@ -1,0 +1,32 @@
+{{- if .Values.components.k6Operator.enabled }}
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: k6-operator
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: {{ .Values.project }}
+  source:
+    repoURL: https://grafana.github.io/helm-charts
+    chart: k6-operator
+    targetRevision: "4.3.2"
+    helm:
+      values: |
+        nodeSelector:
+          role: infra
+        tolerations:
+          - key: role
+            value: infra
+            effect: NoSchedule
+  destination:
+    server: {{ .Values.destination.server }}
+    namespace: k6-operator-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+{{- end }}

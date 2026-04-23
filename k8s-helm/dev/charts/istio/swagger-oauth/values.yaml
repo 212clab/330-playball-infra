@@ -1,0 +1,18 @@
+# Swagger OAuth defaults
+enabled: true
+
+host: "swagger-dev.example.com"
+
+httpsRedirect: false  # Cloudflare Flexible SSL
+tls:
+  enabled: true
+  credentialName: playball-tls
+
+# OAuth2 Proxy destination
+oauth2Proxy:
+  host: "oauth2-proxy.istio-system.svc.cluster.local"
+  port: 4180
+
+# 403 redirect to OAuth login
+redirect403:
+  enabled: true

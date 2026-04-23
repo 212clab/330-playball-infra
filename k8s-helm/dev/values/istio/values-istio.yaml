@@ -1,0 +1,149 @@
+# kubeadm-dev - Istio 설정 (Helm values)
+# Domain: example.com (dev)
+# Components: istio-base, istiod, istio-gateway, kiali
+
+# ===== Istio Base =====
+base:
+  global:
+    istioNamespace: istio-system
+
+# ===== Istiod =====
+# Istio 공식 Helm chart는 meshConfig, pilot, global을 루트 레벨에서 기대함
+
+global:
+  istioNamespace: istio-system
+  # Sidecar Proxy 기본 리소스 설정
+  proxy:
+    resources:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        cpu: 500m
+        memory: 256Mi
+
+meshConfig:
+  enableTracing: true
+
+  # Istio 1.22+ extensionProviders 방식 (Telemetry API 연동)
+  extensionProviders:
+    - name: zipkin
+      zipkin:
+        service: tempo.monitoring.svc.cluster.local
+        port: 9411
+
+  # 기본 tracing provider 설정
+  defaultProviders:
+    tracing:
+      - zipkin
+
+  defaultConfig:
+    tracing:
+      sampling: 100  # 100% 샘플링 (kubeadm-dev 환경)
+
+  # Access logging
+  accessLogFile: /dev/stdout
+
+pilot:
+  # CP 노드에 배치
+  nodeSelector:
+    kubernetes.io/hostname: control-plane-1
+
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 200m
+      memory: 512Mi
+
+  autoscaleEnabled: false
+  replicaCount: 1
+
+# ===== Shared Gateway =====
+# istio-ingressgateway는 istioctl로 설치됨 (scripts/istio/install.sh)
+# 여기서는 Gateway CRD만 생성
+
+# 공용 Gateway (인프라 서비스용)
+sharedGateway:
+  enabled: true
+  name: playball-gateway
+  httpsRedirect: false  # Cloudflare Flexible SSL — origin은 HTTP만 받음
+  tls:
+    credentialName: playball-tls
+  hosts:
+    - "argocd-dev.example.com"
+    - "cloudbeaver-dev.example.com"
+    - "console-dev.example.com"
+    - "grafana-dev.example.com"
+    - "hubble-dev.example.com"
+    - "kafka-dev.example.com"
+    - "kiali-dev.example.com"
+    - "redisinsight-dev.example.com"
+
+# API Gateway (api-dev.example.com 전용)
+apiGatewayConfig:
+  enabled: true
+  name: api-gateway
+  tls:
+    enabled: true
+    credentialName: playball-tls
+  httpsRedirect: false  # Cloudflare Flexible SSL — origin은 HTTP만 받음
+  hosts:
+    - "api-dev.example.com"
+
+# ===== Kiali =====
+kiali-server:
+  server:
+    web_fqdn: kiali-dev.example.com
+    web_port: 443
+    web_schema: https
+
+  auth:
+    strategy: anonymous # 개발 환경용, OAuth 비활성화
+
+  deployment:
+    # CP 노드에 배치 (kiali chart는 snake_case 사용)
+    node_selector:
+      kubernetes.io/hostname: control-plane-1
+
+    resources:
+      requests:
+        cpu: 20m
+        memory: 64Mi
+      limits:
+        cpu: 100m
+        memory: 256Mi
+
+  external_services:
+    prometheus:
+      url: "http://prom-prometheus.monitoring.svc.cluster.local:9090"
+
+    grafana:
+      enabled: true
+      in_cluster_url: "http://grafana.monitoring.svc.cluster.local:80"
+      url: "https://grafana-dev.example.com"
+
+    tracing:
+      enabled: true
+      provider: tempo
+      in_cluster_url: "http://tempo.monitoring.svc.cluster.local:3200"
+      use_grpc: false
+
+# Kiali VirtualService (공용 Gateway 사용)
+# NOTE: 실제 VirtualService는 kiali-config에서 values-kiali.yaml 사용
+kialiVirtualService:
+  enabled: true
+  host: "kiali-dev.example.com"
+
+# Hubble UI VirtualService (Cilium 관측성 UI)
+# Cilium은 bootstrap으로 설치, VirtualService만 ArgoCD 관리
+hubbleVirtualService:
+  enabled: true
+  host: "hubble-dev.example.com"
+
+# Kiali OIDC (Google OAuth) - 비활성화
+oidc:
+  enabled: false
+  secretManagerKey: dev/infra
+  propertyPrefix: "oauth_google_"

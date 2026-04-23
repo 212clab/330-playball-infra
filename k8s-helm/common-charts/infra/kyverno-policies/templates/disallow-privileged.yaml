@@ -1,0 +1,46 @@
+{{- if .Values.policies.disallowPrivileged.enabled }}
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: disallow-privileged-containers
+  labels:
+    app.kubernetes.io/instance: {{ .Release.Name }}
+  annotations:
+    policies.kyverno.io/title: Disallow Privileged Containers
+    policies.kyverno.io/category: Security, Pod Security
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/description: >-
+      privileged(특권 모드)로 실행되는 컨테이너를 차단합니다.
+spec:
+  validationFailureAction: {{ .Values.validationAction | default "Audit" }}
+  background: true
+  rules:
+    - name: check-privileged
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+              operations:
+                - CREATE
+      exclude:
+        any:
+          - resources:
+              namespaces:
+                {{- range .Values.excludeNamespaces }}
+                - {{ . }}
+                {{- end }}
+      validate:
+        message: "Privileged 컨테이너는 허용되지 않습니다."
+        pattern:
+          spec:
+            =(containers):
+              - =(securityContext):
+                  =(privileged): false
+            =(initContainers):
+              - =(securityContext):
+                  =(privileged): false
+            =(ephemeralContainers):
+              - =(securityContext):
+                  =(privileged): false
+{{- end }}

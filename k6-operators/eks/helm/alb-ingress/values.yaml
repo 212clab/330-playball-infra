@@ -1,0 +1,23 @@
+domain: loadtest.example.com
+
+# ACM Certificate ARN for *.loadtest.example.com (ap-northeast-1)
+certificateArn: "arn:aws:acm:ap-northeast-1:444444444444:certificate/xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+
+services:
+  k6:
+    host: k6.loadtest.example.com
+    serviceName: k6-controller
+    servicePort: 8080
+    namespace: k6-system
+
+  argocd:
+    host: argocd.loadtest.example.com
+    serviceName: argocd-server
+    servicePort: 80
+    namespace: argocd
+
+  grafana:
+    host: grafana.loadtest.example.com
+    serviceName: grafana
+    servicePort: 80
+    namespace: monitoring

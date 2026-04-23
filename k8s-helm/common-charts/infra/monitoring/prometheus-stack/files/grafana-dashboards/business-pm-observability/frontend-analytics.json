@@ -1,0 +1,567 @@
+{
+  "annotations": {
+    "list": [],
+    "enable": false
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "description": "프론트엔드 사용자 행동과 화면 전환 흐름을 확인하기 위한 PM용 대시보드입니다. 유입, 주요 클릭, 결제 전환, 프론트 오류를 함께 보며 사용자 경험을 파악합니다. 모든 패널이 비면 Faro SDK 초기화, NEXT_PUBLIC_FARO_URL, /faro 수집 경로, 프론트 staging 배포 상태를 먼저 확인하세요. page_view만 보이고 다른 이벤트가 비면 trackAction 계측이 아직 붙지 않았을 가능성이 크고, 최근 24시간 패널이 비면 staging 실제 사용 트래픽이 거의 없었을 수 있습니다.",
+  "panels": [
+    {
+      "type": "stat",
+      "description": "최근 24시간 전체 페이지뷰 수입니다. 기본 유입 규모를 빠르게 확인할 때 사용합니다.",
+      "title": "전체 페이지뷰 (24h)",
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": "Loki",
+      "targets": [
+        {
+          "expr": "count_over_time({app=\"playball-frontend\"} |= \"page_view\" [24h])",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "sum"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "description": "최근 24시간 동안 관측된 세션 수입니다. 반복 조회와 실제 사용자 흐름을 구분할 때 참고합니다.",
+      "title": "세션 수 (24h)",
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 0
+      },
+      "datasource": "Loki",
+      "targets": [
+        {
+          "expr": "count_over_time({app=\"playball-frontend\"} |= \"page_view\" | json | __error__=\"\" [24h])",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "sum"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "description": "최근 24시간 경기 또는 매치 클릭 수입니다. 상세 페이지 진입 관심도를 확인할 수 있습니다.",
+      "title": "매치 클릭 수 (24h)",
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 12,
+        "y": 0
+      },
+      "datasource": "Loki",
+      "targets": [
+        {
+          "expr": "count_over_time({app=\"playball-frontend\"} |= \"match_click\" [24h])",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "sum"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "orange",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "description": "최근 24시간 체크아웃 시작 수입니다. 결제 단계 진입 볼륨을 빠르게 보여줍니다.",
+      "title": "체크아웃 시작 수 (24h)",
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 0
+      },
+      "datasource": "Loki",
+      "targets": [
+        {
+          "expr": "count_over_time({app=\"playball-frontend\"} |= \"checkout_start\" [24h])",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "sum"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "timeseries",
+      "description": "시간대별 페이지뷰 추이입니다. 특정 시간 구간의 유입 증가나 이벤트 영향 여부를 확인합니다.",
+      "title": "페이지뷰 추이",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 4
+      },
+      "datasource": "Loki",
+      "targets": [
+        {
+          "expr": "count_over_time({app=\"playball-frontend\"} |= \"page_view\" [$__interval])",
+          "legendFormat": "Page Views",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "timeseries",
+      "description": "사용자 주요 행동의 시간대별 추이입니다. 경기 상세 진입, 체크아웃 시작, 결제 시작이 어떻게 변하는지 비교할 수 있습니다.",
+      "title": "사용자 행동 추이",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 4
+      },
+      "datasource": "Loki",
+      "targets": [
+        {
+          "expr": "count_over_time({app=\"playball-frontend\"} |= \"match_click\" [$__interval])",
+          "legendFormat": "Match Click",
+          "refId": "A"
+        },
+        {
+          "expr": "count_over_time({app=\"playball-frontend\"} |= \"checkout_start\" [$__interval])",
+          "legendFormat": "Checkout Start",
+          "refId": "B"
+        },
+        {
+          "expr": "count_over_time({app=\"playball-frontend\"} |= \"payment_start\" [$__interval])",
+          "legendFormat": "Payment Start",
+          "refId": "C"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "piechart",
+      "description": "기기 유형 분포입니다. 모바일과 데스크톱 사용 비중을 확인할 수 있습니다.",
+      "title": "기기 유형 분포",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 12
+      },
+      "datasource": "Loki",
+      "targets": [
+        {
+          "expr": "sum by (device_type) (count_over_time({app=\"playball-frontend\"} | json | __error__=\"\" [$__range]))",
+          "legendFormat": "{{device_type}}",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "right"
+        },
+        "pieType": "pie",
+        "reduceOptions": {
+          "calcs": [
+            "sum"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "piechart",
+      "description": "로그인 여부 분포입니다. 로그인 사용자의 행동과 비로그인 사용자의 행동 차이를 파악할 때 참고합니다.",
+      "title": "로그인 여부 분포",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 12
+      },
+      "datasource": "Loki",
+      "targets": [
+        {
+          "expr": "sum by (is_logged_in) (count_over_time({app=\"playball-frontend\"} | json | __error__=\"\" [$__range]))",
+          "legendFormat": "{{is_logged_in}}",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "right"
+        },
+        "pieType": "pie",
+        "reduceOptions": {
+          "calcs": [
+            "sum"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "bargauge",
+      "description": "가장 많이 조회된 상위 페이지 목록입니다. 어떤 화면에 사용자가 많이 몰리는지 확인할 수 있습니다.",
+      "title": "상위 페이지",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 12
+      },
+      "datasource": "Loki",
+      "targets": [
+        {
+          "expr": "topk(10, sum by (route) (count_over_time({app=\"playball-frontend\"} |= \"page_view\" | json | __error__=\"\" [$__range])))",
+          "legendFormat": "{{route}}",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "displayMode": "gradient",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "sum"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "timeseries",
+      "description": "경기 진입부터 결제 완료까지 단계별 추이입니다. 어느 단계에서 이탈이 발생하는지 파악할 때 사용합니다.",
+      "title": "결제 퍼널",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 20
+      },
+      "datasource": "Loki",
+      "targets": [
+        {
+          "expr": "count_over_time({app=\"playball-frontend\"} |= \"match_click\" [$__interval])",
+          "legendFormat": "Match Click",
+          "refId": "A"
+        },
+        {
+          "expr": "count_over_time({app=\"playball-frontend\"} |= \"checkout_start\" [$__interval])",
+          "legendFormat": "Checkout Start",
+          "refId": "B"
+        },
+        {
+          "expr": "count_over_time({app=\"playball-frontend\"} |= \"payment_success\" [$__interval])",
+          "legendFormat": "Payment Success",
+          "refId": "C"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "timeseries",
+      "description": "프론트엔드에서 관측한 실패 이벤트 추이입니다. 로그인, 결제, 좌석 조회 등 사용자 흐름 실패가 언제 증가하는지 확인할 수 있습니다.",
+      "title": "API 오류 추이",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 20
+      },
+      "datasource": "Loki",
+      "targets": [
+        {
+          "expr": "count_over_time({app=\"playball-frontend\"} |~ \"[a-z_]+_fail\" [$__interval])",
+          "legendFormat": "Fail Events",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "red",
+            "mode": "fixed"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 20
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "logs",
+      "description": "최근 수집된 프론트엔드 이벤트 로그입니다. 이상 구간의 실제 이벤트를 빠르게 확인할 수 있습니다.",
+      "title": "최근 이벤트 로그",
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 28
+      },
+      "datasource": "Loki",
+      "targets": [
+        {
+          "expr": "{app=\"playball-frontend\"}",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "showLabels": true,
+        "showCommonLabels": false,
+        "wrapLogMessage": true,
+        "prettifyLogMessage": true,
+        "enableLogDetails": true,
+        "sortOrder": "Descending"
+      }
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "tags": [
+    "faro",
+    "frontend",
+    "pm",
+    "business"
+  ],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "Asia/Seoul",
+  "title": "사용자 행동 분석 (PM)",
+  "uid": "frontend-analytics-pm",
+  "version": 3
+}

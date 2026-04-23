@@ -1,0 +1,1136 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "description": "IP Blacklist 차단 현황 및 관리 대시보드",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "links": [],
+  "panels": [
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "id": 100,
+      "title": "Blacklist 차단 현황",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "블랙리스트에 의해 차단된 총 요청 수",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 100
+              },
+              {
+                "color": "red",
+                "value": 500
+              }
+            ]
+          },
+          "unit": "short"
+        }
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 0,
+        "y": 1
+      },
+      "id": 1,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "expr": "sum(increase(authz_adapter_check_requests_total{reason=~\"$block_stage\", action=\"block\", path=~\"$path_filter\"}[$__range])) or vector(0)",
+          "legendFormat": "Blacklist Blocks",
+          "refId": "A"
+        }
+      ],
+      "title": "차단된 요청 (선택 기간)",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "현재 차단 속도 (요청/분)",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 5
+              },
+              {
+                "color": "red",
+                "value": 20
+              }
+            ]
+          },
+          "unit": "reqpm"
+        }
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 6,
+        "y": 1
+      },
+      "id": 2,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(authz_adapter_check_requests_total{reason=~\"$block_stage\", action=\"block\", path=~\"$path_filter\"}[5m])) * 60 or vector(0)",
+          "legendFormat": "Blocks/min",
+          "refId": "A"
+        }
+      ],
+      "title": "차단 속도 (req/min)",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "블랙리스트 체크된 고유 IP 수",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        }
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 12,
+        "y": 1
+      },
+      "id": 3,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "expr": "count(count by (reason) (authz_adapter_check_requests_total{reason=~\"$block_stage\", action=\"block\", path=~\"$path_filter\"})) or vector(0)",
+          "legendFormat": "Block Sources",
+          "refId": "A"
+        }
+      ],
+      "title": "차단 소스 종류 수",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "전체 차단 중 이전 판정 캐시로 즉시 차단된 비율 (높을수록 효율적)",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "orange",
+                "value": null
+              }
+            ]
+          },
+          "unit": "percentunit"
+        }
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 18,
+        "y": 1
+      },
+      "id": 4,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "expr": "sum(increase(authz_adapter_check_requests_total{reason=\"blacklist\", action=\"block\"}[$__range])) / (sum(increase(authz_adapter_check_requests_total{action=\"block\"}[$__range])) + 0.001) or vector(0)",
+          "legendFormat": "Cache Hit Ratio",
+          "refId": "A"
+        }
+      ],
+      "title": "캐시 히트 비율",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "차단 사유별 추이 (blacklist / cdn_blocklist / bot_token / ai_defense)",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "drawStyle": "line",
+            "fillOpacity": 30,
+            "gradientMode": "opacity",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "showPoints": "never",
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "reqps"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 6
+      },
+      "id": 5,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(authz_adapter_check_requests_total{reason=\"blacklist\", action=\"block\", path=~\"$path_filter\"}[$__rate_interval])) or vector(0)",
+          "legendFormat": "Redis Blacklist",
+          "refId": "A"
+        },
+        {
+          "expr": "sum(rate(authz_adapter_check_requests_total{reason=\"cdn_blocklist\", action=\"block\", path=~\"$path_filter\"}[$__rate_interval])) or vector(0)",
+          "legendFormat": "CDN Blocklist",
+          "refId": "B"
+        },
+        {
+          "expr": "sum(rate(authz_adapter_check_requests_total{reason=\"bot_token\", action=\"block\", path=~\"$path_filter\"}[$__rate_interval])) or vector(0)",
+          "legendFormat": "X-Bot-Token",
+          "refId": "C"
+        },
+        {
+          "expr": "sum(rate(authz_adapter_check_requests_total{reason=~\"QUEUE_ENTER|SEAT_ENTRY|RECOMMENDATION_BLOCKS|SECTION_BLOCKS|ASSIGN_HOLD|SEAT_HOLDS\", action=\"block\", path=~\"$path_filter\"}[$__rate_interval])) or vector(0)",
+          "legendFormat": "AI Defense (policy)",
+          "refId": "D"
+        }
+      ],
+      "title": "차단 사유별 추이",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "어떤 이유로 차단됐는지 한눈에 보기",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          },
+          "mappings": []
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 14
+      },
+      "id": 12,
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true,
+          "values": [
+            "value",
+            "percent"
+          ]
+        },
+        "pieType": "donut",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "expr": "sum by (reason) (increase(authz_adapter_check_requests_total{reason=~\"$block_stage\", action=\"block\", path=~\"$path_filter\"}[$__range]))",
+          "legendFormat": "{{reason}}",
+          "refId": "A"
+        }
+      ],
+      "title": "차단 사유 분포 (전체)",
+      "type": "piechart"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "차단 사유별 상세 현황 테이블",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          },
+          "mappings": [
+            {
+              "options": {
+                "blacklist": {
+                  "text": "Redis Blacklist (캐시)"
+                }
+              },
+              "type": "value"
+            },
+            {
+              "options": {
+                "cdn_blocklist": {
+                  "text": "CDN Edge (Lambda)"
+                }
+              },
+              "type": "value"
+            },
+            {
+              "options": {
+                "bot_token": {
+                  "text": "X-Bot-Token (score>=80)"
+                }
+              },
+              "type": "value"
+            },
+            {
+              "options": {
+                "QUEUE_ENTER": {
+                  "text": "AI: 대기열 진입"
+                }
+              },
+              "type": "value"
+            },
+            {
+              "options": {
+                "SEAT_ENTRY": {
+                  "text": "AI: 좌석 진입"
+                }
+              },
+              "type": "value"
+            },
+            {
+              "options": {
+                "RECOMMENDATION_BLOCKS": {
+                  "text": "AI: 블록 추천"
+                }
+              },
+              "type": "value"
+            },
+            {
+              "options": {
+                "SECTION_BLOCKS": {
+                  "text": "AI: 섹션 블록"
+                }
+              },
+              "type": "value"
+            },
+            {
+              "options": {
+                "ASSIGN_HOLD": {
+                  "text": "AI: 좌석 배정/홀드"
+                }
+              },
+              "type": "value"
+            },
+            {
+              "options": {
+                "SEAT_HOLDS": {
+                  "text": "AI: 좌석 홀드"
+                }
+              },
+              "type": "value"
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 10
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Value"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "mode": "gradient",
+                  "type": "gauge"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 14
+      },
+      "id": 13,
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "countRows": false,
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
+        "showHeader": true,
+        "sortBy": [
+          {
+            "desc": true,
+            "displayName": "Value"
+          }
+        ]
+      },
+      "targets": [
+        {
+          "expr": "sum by (reason) (increase(authz_adapter_check_requests_total{reason=~\"$block_stage\", action=\"block\", path=~\"$path_filter\"}[$__range]))",
+          "format": "table",
+          "instant": true,
+          "refId": "A"
+        }
+      ],
+      "title": "차단 사유별 현황",
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "reason": "차단 사유",
+              "Value": "차단 수"
+            }
+          }
+        }
+      ],
+      "type": "table"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 22
+      },
+      "id": 103,
+      "title": "Blacklist IP 목록",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "description": "블랙리스트에 추가된 IP와 사유",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Count"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "IP"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 150
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "🔍 이 IP의 blacklist 등록 상세 로그 (matched/path/rule)",
+                    "url": "/explore?orgId=1&left=%7B%22datasource%22:%22loki%22,%22queries%22:%5B%7B%22refId%22:%22A%22,%22expr%22:%22%7Bnamespace%3D%5C%22staging-ai%5C%22,app%3D%5C%22staging-authz-adapter%5C%22%7D%20%7C%3D%20%5C%22IP%20added%20to%20blacklist%5C%22%20%7C%3D%20%5C%22${__data.fields.IP}%5C%22%20%7C%20json%22%7D%5D,%22range%22:%7B%22from%22:%22${__from}%22,%22to%22:%22${__to}%22%7D%7D",
+                    "targetBlank": true
+                  },
+                  {
+                    "title": "🔍 이 IP의 WAF 탐지 전체 (istio-ingressgateway Lua 로그)",
+                    "url": "/explore?orgId=1&left=%7B%22datasource%22:%22loki%22,%22queries%22:%5B%7B%22refId%22:%22A%22,%22expr%22:%22%7Bapp%3D%5C%22istio-ingressgateway%5C%22%7D%20%7C%3D%20%5C%22type%5C%5C%5C%22:%5C%5C%5C%22security%5C%22%20%7C%3D%20%5C%22${__data.fields.IP}%5C%22%20%7C%20regexp%20%5C%22script%20log:%20(?P%3Cevt%3E%5C%5C%7B.%2B%5C%5C%7D)%5C%22%20%7C%20line_format%20%5C%22%7B%7B.evt%7D%7D%5C%22%20%7C%20json%22%7D%5D,%22range%22:%7B%22from%22:%22${__from}%22,%22to%22:%22${__to}%22%7D%7D",
+                    "targetBlank": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Reason"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 200
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "🔍 이 IP+Reason 조합 상세 로그",
+                    "url": "/explore?orgId=1&left=%7B%22datasource%22:%22loki%22,%22queries%22:%5B%7B%22refId%22:%22A%22,%22expr%22:%22%7Bnamespace%3D%5C%22staging-ai%5C%22,app%3D%5C%22staging-authz-adapter%5C%22%7D%20%7C%3D%20%5C%22IP%20added%20to%20blacklist%5C%22%20%7C%3D%20%5C%22${__data.fields.IP}%5C%22%20%7C%20json%20%7C%20reason%3D%5C%22${__data.fields.Reason}%5C%22%22%7D%5D,%22range%22:%7B%22from%22:%22${__from}%22,%22to%22:%22${__to}%22%7D%7D",
+                    "targetBlank": true
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 0,
+        "y": 23
+      },
+      "id": 10,
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "countRows": false,
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
+        "showHeader": true,
+        "sortBy": [
+          {
+            "desc": true,
+            "displayName": "Count"
+          }
+        ]
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum by (ip, reason) (count_over_time({namespace=\"staging-ai\", app=\"staging-authz-adapter\"} |= \"IP added to blacklist\" | json | __error__=\"\" [$__range]))",
+          "legendFormat": "",
+          "queryType": "instant",
+          "refId": "A"
+        }
+      ],
+      "title": "Blacklist 추가된 IP 목록",
+      "transformations": [
+        {
+          "id": "sortBy",
+          "options": {
+            "fields": {},
+            "sort": [
+              {
+                "desc": true,
+                "field": "Value"
+              }
+            ]
+          }
+        },
+        {
+          "id": "limit",
+          "options": {
+            "limitField": 20
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "ip": "IP",
+              "reason": "Reason",
+              "Value": "Count"
+            }
+          }
+        }
+      ],
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "description": "블랙리스트 추가 상세 로그 (IP, reason, TTL)",
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 12,
+        "y": 23
+      },
+      "id": 11,
+      "options": {
+        "dedupStrategy": "none",
+        "enableLogDetails": true,
+        "prettifyLogMessage": true,
+        "showCommonLabels": false,
+        "showLabels": false,
+        "showTime": true,
+        "sortOrder": "Descending",
+        "wrapLogMessage": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "{namespace=\"staging-ai\", app=\"staging-authz-adapter\"} |= \"IP added to blacklist\" | json | line_format \"[{{.source}}] IP: {{.ip}} | Reason: {{.reason}} | Category: {{.category}} | Rule: {{.rule}} | Path: {{.path}} | Matched: {{.matched}}\"",
+          "queryType": "range",
+          "refId": "A"
+        }
+      ],
+      "title": "Blacklist 추가 로그 (authz-adapter)",
+      "type": "logs"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 33
+      },
+      "id": 102,
+      "title": "경로별 분석",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "블랙리스트에 의해 차단된 요청의 경로별 분포",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          },
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 12,
+        "x": 0,
+        "y": 34
+      },
+      "id": 7,
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true,
+          "values": [
+            "value",
+            "percent"
+          ]
+        },
+        "pieType": "pie",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "expr": "topk(10, sum by (path) (increase(authz_adapter_check_requests_total{reason=~\"$block_stage\", action=\"block\", path=~\"$path_filter\"}[$__range])))",
+          "legendFormat": "{{path}}",
+          "refId": "A"
+        }
+      ],
+      "title": "차단된 요청 경로 분포",
+      "type": "piechart"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "경로별 차단 현황 테이블 - 사유 포함",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Blocked"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "mode": "gradient",
+                  "type": "gauge"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 12,
+        "x": 12,
+        "y": 34
+      },
+      "id": 8,
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "countRows": false,
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
+        "showHeader": true,
+        "sortBy": [
+          {
+            "desc": true,
+            "displayName": "Blocked"
+          }
+        ]
+      },
+      "targets": [
+        {
+          "expr": "topk(20, sum by (method, path, reason) (increase(authz_adapter_check_requests_total{reason=~\"$block_stage\", action=\"block\", path=~\"$path_filter\"}[$__range])))",
+          "format": "table",
+          "instant": true,
+          "legendFormat": "",
+          "refId": "A"
+        }
+      ],
+      "title": "경로별 차단 현황 (Top 20)",
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "method": "Method",
+              "path": "Path",
+              "reason": "Reason",
+              "Value": "Blocked"
+            }
+          }
+        }
+      ],
+      "type": "table"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 46
+      },
+      "id": 101,
+      "title": "차단 로그",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "description": "블랙리스트 차단 로그 스트림 (reason 포함)",
+      "gridPos": {
+        "h": 24,
+        "w": 24,
+        "x": 0,
+        "y": 47
+      },
+      "id": 6,
+      "options": {
+        "dedupStrategy": "none",
+        "enableLogDetails": true,
+        "prettifyLogMessage": true,
+        "showCommonLabels": false,
+        "showLabels": true,
+        "showTime": true,
+        "sortOrder": "Descending",
+        "wrapLogMessage": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "{namespace=\"staging-ai\", app=\"staging-authz-adapter\"} |= \"blacklist\" | json | line_format \"[{{.level}}] {{.client_ip}} | {{.msg}} | path={{.path}} | reason={{.reason}}\"",
+          "queryType": "range",
+          "refId": "A"
+        }
+      ],
+      "title": "차단 로그 (reason 포함)",
+      "type": "logs"
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 40,
+  "tags": [
+    "waf",
+    "blacklist",
+    "security"
+  ],
+  "templating": {
+    "list": [
+      {
+        "current": {
+          "selected": true,
+          "text": "전체",
+          "value": ".*"
+        },
+        "description": "차단 단계 필터링",
+        "hide": 0,
+        "includeAll": false,
+        "label": "차단 단계",
+        "multi": false,
+        "name": "block_stage",
+        "options": [
+          {
+            "selected": true,
+            "text": "전체",
+            "value": ".*"
+          },
+          {
+            "selected": false,
+            "text": "캐시 히트 (이전 판정 재차단)",
+            "value": "blacklist"
+          },
+          {
+            "selected": false,
+            "text": "CDN Blocklist (Lambda)",
+            "value": "cdn_blocklist"
+          },
+          {
+            "selected": false,
+            "text": "X-Bot-Token (위조/변조)",
+            "value": "bot_token"
+          },
+          {
+            "selected": false,
+            "text": "Bot Fingerprint (다중IP/반복)",
+            "value": "bot_fingerprint_multi_ip|bot_fingerprint_headless"
+          },
+          {
+            "selected": false,
+            "text": "AI Defense (정책 판정)",
+            "value": "QUEUE_ENTER|SEAT_ENTRY|RECOMMENDATION_BLOCKS|SECTION_BLOCKS|ASSIGN_HOLD|SEAT_HOLDS"
+          }
+        ],
+        "query": "전체 : .*,캐시 히트 (이전 판정 재차단) : blacklist,CDN Blocklist (Lambda) : cdn_blocklist,X-Bot-Token (위조/변조) : bot_token,Bot Fingerprint (다중IP/반복) : bot_fingerprint_multi_ip|bot_fingerprint_headless,AI Defense (정책 판정) : QUEUE_ENTER|SEAT_ENTRY|RECOMMENDATION_BLOCKS|SECTION_BLOCKS|ASSIGN_HOLD|SEAT_HOLDS",
+        "type": "custom"
+      },
+      {
+        "current": {
+          "selected": true,
+          "text": "전체",
+          "value": ".*"
+        },
+        "description": "차단된 경로 필터링",
+        "hide": 0,
+        "includeAll": false,
+        "label": "경로",
+        "multi": false,
+        "name": "path_filter",
+        "options": [
+          {
+            "selected": true,
+            "text": "전체",
+            "value": ".*"
+          },
+          {
+            "selected": false,
+            "text": "/queue/*",
+            "value": "/queue/.*"
+          },
+          {
+            "selected": false,
+            "text": "/seat/*",
+            "value": "/seat/.*"
+          },
+          {
+            "selected": false,
+            "text": "/order/*",
+            "value": "/order/.*"
+          },
+          {
+            "selected": false,
+            "text": "/auth/*",
+            "value": "/auth/.*"
+          }
+        ],
+        "query": "전체 : .*,/queue/* : /queue/.*,/seat/* : /seat/.*,/order/* : /order/.*,/auth/* : /auth/.*",
+        "type": "custom"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "[WAF] IP Blacklist 모니터링 (ext_authz)",
+  "uid": "waf-ip-blacklist",
+  "version": 2
+}

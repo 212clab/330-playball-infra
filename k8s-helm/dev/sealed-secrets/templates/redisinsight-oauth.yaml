@@ -1,0 +1,30 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  creationTimestamp: null
+  name: redisinsight-oauth
+  namespace: data
+spec:
+  encryptedData:
+    OAUTH2_PROXY_CLIENT_ID: SEALED_SECRET_PLACEHOLDER
+    OAUTH2_PROXY_CLIENT_SECRET: SEALED_SECRET_PLACEHOLDER
+    OAUTH2_PROXY_COOKIE_SECRET: SEALED_SECRET_PLACEHOLDER
+  template:
+    metadata:
+      annotations:
+        argocd.argoproj.io/tracking-id: redisinsight:external-secrets.io/ExternalSecret:data/redisinsight-oauth
+        force-sync: "1775431095"
+        reconcile.external-secrets.io/data-hash: SEALED_SECRET_PLACEHOLDER
+      creationTimestamp: null
+      labels:
+        app: redisinsight
+        app.kubernetes.io/instance: redisinsight
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: redisinsight
+        helm.sh/chart: redisinsight-1.0.0
+        reconcile.external-secrets.io/created-by: SEALED_SECRET_PLACEHOLDER
+        reconcile.external-secrets.io/managed: "true"
+      name: redisinsight-oauth
+      namespace: data
+    type: Opaque

@@ -1,0 +1,42 @@
+{{- if .Values.ingress.enabled }}
+# ALB Ingress - 각 호스트별로 생성 (group.name으로 동일 ALB 공유)
+{{- range .Values.ingress.rules }}
+{{- $hostPrefix := .host | replace ".staging.example.com" "" }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: alb-{{ $hostPrefix }}
+  namespace: {{ .service.namespace }}
+  annotations:
+    alb.ingress.kubernetes.io/group.name: staging-alb
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}]'
+    alb.ingress.kubernetes.io/ssl-redirect: "443"
+    alb.ingress.kubernetes.io/healthcheck-protocol: HTTP
+    alb.ingress.kubernetes.io/healthcheck-path: {{ .service.healthCheckPath | default "/" }}
+    alb.ingress.kubernetes.io/success-codes: {{ .service.healthCheckSuccessCodes | default "200,301,302" | quote }}
+    {{- if $.Values.ingress.certificateArn }}
+    alb.ingress.kubernetes.io/certificate-arn: {{ $.Values.ingress.certificateArn | quote }}
+    {{- end }}
+    {{- if .skipExternalDns }}
+    external-dns.alpha.kubernetes.io/controller: "none"
+    {{- else }}
+    external-dns.alpha.kubernetes.io/hostname: {{ .host }}
+    {{- end }}
+spec:
+  ingressClassName: alb
+  rules:
+    - host: {{ .host }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .service.name }}
+                port:
+                  number: {{ .service.port }}
+{{- end }}
+{{- end }}

@@ -1,0 +1,24 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  creationTimestamp: null
+  name: repo-playball-helm
+  namespace: argocd
+spec:
+  encryptedData:
+    sshPrivateKey: SEALED_SECRET_PLACEHOLDER
+    type: SEALED_SECRET_PLACEHOLDER
+    url: SEALED_SECRET_PLACEHOLDER
+  template:
+    metadata:
+      annotations:
+        reconcile.external-secrets.io/data-hash: SEALED_SECRET_PLACEHOLDER
+      creationTimestamp: null
+      labels:
+        argocd.argoproj.io/secret-type: repository
+        reconcile.external-secrets.io/created-by: SEALED_SECRET_PLACEHOLDER
+        reconcile.external-secrets.io/managed: "true"
+      name: repo-playball-helm
+      namespace: argocd
+    type: Opaque

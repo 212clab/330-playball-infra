@@ -1,0 +1,48 @@
+# prometheus-community/prometheus - 가벼운 버전
+# Chart: prometheus-community/prometheus
+
+server:
+  enabled: true
+  name: prometheus
+  nodeSelector:
+    role: infra
+  tolerations: []
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 1Gi
+  retention: "2d"
+  persistentVolume:
+    enabled: false
+  # k6 remote write 수신 활성화
+  extraArgs:
+    web.enable-remote-write-receiver: ""
+
+# 불필요한 컴포넌트 비활성화
+alertmanager:
+  enabled: false
+
+kube-state-metrics:
+  enabled: true
+  nodeSelector:
+    role: infra
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      cpu: 100m
+      memory: 128Mi
+
+prometheus-node-exporter:
+  enabled: false
+
+prometheus-pushgateway:
+  enabled: false
+
+configmapReload:
+  prometheus:
+    enabled: true

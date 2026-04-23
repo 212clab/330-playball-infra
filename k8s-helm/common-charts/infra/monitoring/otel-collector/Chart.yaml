@@ -1,0 +1,10 @@
+# OpenTelemetry Collector
+# OCI dependency removed - using direct OCI reference in ArgoCD
+# ECR: oci://ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/helm/opentelemetry-collector
+apiVersion: v2
+name: otel-collector-extras
+description: OpenTelemetry Collector extras (if needed)
+type: application
+version: 0.1.0
+appVersion: "0.96.0"
+# NOTE: opentelemetry-collector chart is deployed directly via OCI in ArgoCD

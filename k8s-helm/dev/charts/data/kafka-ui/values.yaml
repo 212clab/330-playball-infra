@@ -1,0 +1,39 @@
+# Kafka UI
+# Dev/Staging 공용
+
+image:
+  repository: provectuslabs/kafka-ui
+  tag: latest
+  pullPolicy: IfNotPresent
+
+kafka:
+  bootstrapServers: kafka-headless.data.svc.cluster.local:9092
+  clusterName: playball-dev
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: 200m
+    memory: 256Mi
+
+service:
+  port: 8090
+  targetPort: 8080  # kafka-ui 기본 포트
+
+virtualService:
+  enabled: true
+  host: kafka-dev.example.com
+  gateway: istio-system/main-gateway
+
+nodeSelector: {}
+tolerations: []
+
+probes:
+  liveness:
+    initialDelaySeconds: 30
+    periodSeconds: 10
+  readiness:
+    initialDelaySeconds: 10
+    periodSeconds: 5

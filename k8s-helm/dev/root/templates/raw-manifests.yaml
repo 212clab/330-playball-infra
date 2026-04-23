@@ -1,0 +1,9 @@
+{{/*
+Raw Manifests - DEPRECATED
+모든 리소스가 개별 차트로 이동됨:
+- apiGateway: istio-gateway gitChart (apiGatewayConfig)
+- swaggerGateway + swagger403Redirect: swagger-oauth gitChart
+- aiDefenseRoute: ai-service 차트 내 VirtualService
+
+이 파일은 다음 정리 시 삭제 예정
+*/}}

@@ -1,0 +1,54 @@
+# grafana/grafana - 가벼운 버전
+# Chart: grafana/grafana
+
+nodeSelector:
+  role: infra
+
+tolerations: []
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: 200m
+    memory: 256Mi
+
+persistence:
+  enabled: false
+
+# Admin credentials from Secret (create grafana-admin-secret with 'admin-user' and 'admin-password' keys)
+admin:
+  existingSecret: grafana-admin-secret
+  userKey: admin-user
+  passwordKey: admin-password
+
+grafana.ini:
+  server:
+    root_url: "https://grafana.loadtest.example.com/"
+  auth.anonymous:
+    enabled: false
+  security:
+    allow_embedding: true
+
+# Prometheus datasource
+datasources:
+  datasources.yaml:
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        type: prometheus
+        url: http://prometheus-server.monitoring.svc.cluster.local
+        access: proxy
+        isDefault: true
+
+# Sidecar for loading dashboards from ConfigMaps
+sidecar:
+  dashboards:
+    enabled: true
+    label: grafana_dashboard
+    labelValue: "1"
+    searchNamespace: ALL
+    folderAnnotation: grafana_folder
+  datasources:
+    enabled: false  # 위에서 직접 설정

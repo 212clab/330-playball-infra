@@ -1,0 +1,219 @@
+# kube-prometheus-stack - Dev 환경
+# Domain: example.com (dev)
+# Note: kube-prometheus-stack을 직접 배포하므로 prefix 없이 root level에 값 설정
+
+# ===== prometheus-extras용 설정 (ExternalSecrets, VirtualService) =====
+# Grafana Gateway (prometheus-extras 차트에서 사용)
+gateway:
+  grafana:
+    enabled: true
+    host: "grafana-dev.example.com"
+    gatewayRef: "istio-system/playball-gateway"
+    tls:
+      credentialName: playball-tls
+  prometheus:
+    enabled: false
+    host: "prometheus-dev.example.com"
+
+# Dashboard 설정 (kubeadm 환경: EKS/CloudWatch 전용 대시보드 제외)
+dashboards:
+  infraTeam:
+    exclude:
+      - "karpenter.json"
+      - "eks-cluster-overview.json"
+      - "vpc-cni.json"
+      - "calico-felix.json"  # Cilium eBPF로 대체됨
+  devTeam:
+    namespacePattern: "dev-webs"
+    defaultNamespace: "dev-webs"
+    namespaceRegex: "/(dev-webs)/"
+    redisClusterPattern: "playball-.*"
+    dbInstancePattern: "playball-dev-postgresql"
+    exclude:
+      # CloudWatch 기반 대시보드 제외 (Dev는 로컬 exporter 사용)
+      - "database-rds-postgresql.json"
+      - "cache-elasticache-redis.json"
+
+# ===== kube-prometheus-stack용 설정 =====
+# CRDs는 bootstrap에서 설치 (make install-prometheus-crds)
+# ArgoCD Application에서 skipCrds: true 설정됨
+
+# Pod 이름 단순화 (prometheus-stack-xxx → prom-xxx)
+fullnameOverride: prom
+cleanPrometheusOperatorObjectNames: true
+
+# Admission webhook 비활성화 (TLS 인증서 문제 방지)
+prometheusOperator:
+  admissionWebhooks:
+    enabled: false
+  tls:
+    enabled: false
+  # CP 노드에 배치
+  nodeSelector:
+    kubernetes.io/hostname: control-plane-1
+  tolerations:
+    - key: "node-role.kubernetes.io/control-plane"
+      operator: "Exists"
+      effect: "NoSchedule"
+
+# kube-state-metrics: CP 노드에 배치
+kube-state-metrics:
+  nodeSelector:
+    kubernetes.io/hostname: control-plane-1
+  tolerations:
+    - key: "node-role.kubernetes.io/control-plane"
+      operator: "Exists"
+      effect: "NoSchedule"
+
+# kubeadm: 컨트롤 플레인 컴포넌트 모니터링
+# NOTE: ArgoCD sync 이슈로 인해 비활성화 (ServerSideApply 충돌)
+# 필요시 수동으로 ServiceMonitor 생성 권장
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false  # Cilium eBPF가 kube-proxy 대체
+
+prometheus:
+  prometheusSpec:
+    # 모든 namespace 메트릭 수집
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+
+    # OTel Collector에서 메트릭 수신 (remote write)
+    enableRemoteWriteReceiver: true
+
+    # etcd TLS 인증서 마운트 (kubeEtcd disabled이므로 불필요)
+    # secrets:
+    #   - etcd-client-cert
+
+    retention: 3d
+    retentionSize: "5GB"
+
+    # CP 노드에 배치
+    nodeSelector:
+      kubernetes.io/hostname: control-plane-1
+    tolerations:
+      - key: "node-role.kubernetes.io/control-plane"
+        operator: "Exists"
+        effect: "NoSchedule"
+
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 1536Mi
+
+    storageSpec:
+      volumeClaimTemplate:
+        metadata:
+          name: data
+        spec:
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 10Gi
+
+# Grafana는 별도 Application으로 분리 (ociCharts.grafana)
+# values-grafana.yaml 참조
+# ESO는 prometheus-extras에서 생성
+grafana:
+  enabled: false
+  fullnameOverride: grafana  # VirtualService destination용
+  eso:
+    enabled: true
+    secretManagerKey: dev/infra
+    propertyPrefix: "monitoring_grafana_"
+    oauthSecretManagerKey: dev/infra
+    oauthPropertyPrefix: "oauth_google_"
+    oauthAllowInsecureEmailLookup: true
+  provisioning:
+    enabled: true
+    successfulJobsHistoryLimit: 1
+    failedJobsHistoryLimit: 1
+    users:
+      - email: user@example.com
+        orgRole: Admin
+        isGrafanaAdmin: true
+      - email: member1@example.com
+        orgRole: Admin
+        isGrafanaAdmin: true
+      - email: member2@example.com
+        orgRole: Admin
+        isGrafanaAdmin: true
+      - email: jusanha17@gmail.com
+        orgRole: Admin
+      - email: lab.jehyun@gmail.com
+        orgRole: Admin
+      - email: wnconc@gmail.com
+        orgRole: Admin
+      - email: jbyun1105@gmail.com
+        orgRole: Admin
+      - email: sayiamseyoun9@gmail.com
+        orgRole: Admin
+      - email: jminwook0120@gmail.com
+        orgRole: Admin
+      - email: siyeon0713@gmail.com
+        orgRole: Admin
+      - email: cdh4112618@gmail.com
+        orgRole: Admin
+      - email: rhkdgur120@gmail.com
+        orgRole: Admin
+      - email: wkdwlgus317@hanyang.ac.kr
+        orgRole: Admin
+      - email: yuuijin863@gmail.com
+        orgRole: Admin
+      - email: hs4734@gmail.com
+        orgRole: Admin
+      - email: hejwien@gmail.com
+        orgRole: Admin
+    teams:
+      - name: DEV
+        members:
+          - yuuijin863@gmail.com
+          - jusanha17@gmail.com
+          - rhkdgur120@gmail.com
+          - siyeon0713@gmail.com
+      - name: AI
+        members:
+          - wkdwlgus317@hanyang.ac.kr
+          - cdh4112618@gmail.com
+      - name: INFR
+        members:
+          - user@example.com
+          - member2@example.com
+          - member1@example.com
+      - name: SECU
+        members:
+          - wnconc@gmail.com
+          - hejwien@gmail.com
+          - jminwook0120@gmail.com
+      - name: MAN
+        members:
+          - lab.jehyun@gmail.com
+          - jbyun1105@gmail.com
+          - sayiamseyoun9@gmail.com
+          - hs4734@gmail.com
+
+alertmanager:
+  alertmanagerSpec:
+    nodeSelector:
+      kubernetes.io/hostname: control-plane-1
+    tolerations:
+      - key: "node-role.kubernetes.io/control-plane"
+        operator: "Exists"
+        effect: "NoSchedule"
+
+    resources:
+      requests:
+        cpu: 20m
+        memory: 64Mi
+      limits:
+        cpu: 100m
+        memory: 256Mi

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: k6-dashboards
+description: K6 Load Test Grafana Dashboards (Korean)
+type: application
+version: 1.0.0
+appVersion: "1.0.0"

@@ -1,0 +1,179 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "description": "AI 서비스 로그 모니터링 (ai-defense, authz-adapter)",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "links": [],
+  "panels": [
+    {
+      "datasource": {"type": "loki", "uid": "loki"},
+      "description": "시간대별 로그 발생 건수입니다.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"},
+          "custom": {
+            "axisBorderShow": false,
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "bars",
+            "fillOpacity": 30,
+            "gradientMode": "opacity",
+            "lineWidth": 1,
+            "showPoints": "never",
+            "stacking": {"group": "A", "mode": "none"}
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{"color": "green", "value": null}]
+          }
+        }
+      },
+      "gridPos": {"h": 5, "w": 24, "x": 0, "y": 0},
+      "id": 4,
+      "options": {
+        "legend": {"displayMode": "list", "placement": "bottom", "showLegend": true},
+        "tooltip": {"mode": "multi", "sort": "desc"}
+      },
+      "targets": [
+        {
+          "datasource": {"type": "loki", "uid": "loki"},
+          "expr": "sum by (pod) (count_over_time({namespace=\"__AI_NAMESPACE__\", pod=~\"$pod\", stream=~\"$stream\"} ${log_type:raw} |= \"$query\" ${log_level:raw} [$__interval]))",
+          "legendFormat": "{{pod}}",
+          "refId": "A"
+        }
+      ],
+      "title": "로그 건수 추이",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "loki", "uid": "loki"},
+      "description": "AI 서비스 로그 스트림",
+      "gridPos": {"h": 25, "w": 24, "x": 0, "y": 5},
+      "id": 2,
+      "options": {
+        "dedupStrategy": "none",
+        "enableLogDetails": true,
+        "prettifyLogMessage": true,
+        "showCommonLabels": true,
+        "showLabels": true,
+        "showTime": true,
+        "sortOrder": "Descending",
+        "wrapLogMessage": true
+      },
+      "targets": [
+        {
+          "datasource": {"type": "loki", "uid": "loki"},
+          "editorMode": "code",
+          "expr": "{namespace=\"__AI_NAMESPACE__\", pod=~\"$pod\", stream=~\"$stream\"} ${log_type:raw} |= \"$query\" ${log_level:raw}",
+          "queryType": "range",
+          "refId": "A"
+        }
+      ],
+      "title": "로그 스트림",
+      "type": "logs"
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 40,
+  "tags": ["logs", "loki", "ai"],
+  "templating": {
+    "list": [
+      {
+        "current": {"selected": true, "text": "__AI_NAMESPACE__", "value": "__AI_NAMESPACE__"},
+        "hide": 2,
+        "label": "네임스페이스",
+        "name": "namespace",
+        "options": [{"selected": true, "text": "__AI_NAMESPACE__", "value": "__AI_NAMESPACE__"}],
+        "query": "__AI_NAMESPACE__",
+        "type": "custom"
+      },
+      {
+        "allValue": ".*",
+        "current": {"selected": true, "text": ["All"], "value": ["$__all"]},
+        "hide": 0,
+        "includeAll": true,
+        "label": "Pod",
+        "multi": true,
+        "name": "pod",
+        "options": [
+          {"selected": false, "text": "ai-defense", "value": ".*ai-defense.*"},
+          {"selected": false, "text": "authz-adapter", "value": ".*authz-adapter.*"}
+        ],
+        "query": ".*ai-defense.*,.*authz-adapter.*",
+        "type": "custom"
+      },
+      {
+        "current": {"text": "", "value": ""},
+        "description": "검색어 (ERROR, WARN 등 로그 레벨 포함)",
+        "label": "검색어",
+        "name": "query",
+        "options": [{"selected": true, "text": "", "value": ""}],
+        "query": "",
+        "type": "textbox"
+      },
+      {
+        "current": {"selected": true, "text": "전체", "value": "|= ``"},
+        "description": "로그 유형 필터링",
+        "hide": 0,
+        "includeAll": false,
+        "label": "로그 유형",
+        "multi": false,
+        "name": "log_type",
+        "options": [
+          {"selected": true, "text": "전체", "value": "|= ``"},
+          {"selected": false, "text": "비즈니스 로그", "value": "!~ `health|ready|metrics|actuator|kube-probe`"},
+          {"selected": false, "text": "DB/Redis 쿼리", "value": "|~ `(?i)(select|insert|update|delete|query|sql|postgres|clickhouse|redis|EXISTS|INCR|SADD|Pipeline)`"},
+          {"selected": false, "text": "gRPC/HTTP 요청", "value": "|~ `(?i)(grpc|http|request|response|evaluate|challenge|handler|ext_authz)`"},
+          {"selected": false, "text": "Health Check 제외", "value": "!~ `kube-probe|/health|/ready`"}
+        ],
+        "query": "전체 : |= ``,비즈니스 로그 : !~ `health|ready|metrics|actuator|kube-probe`,DB/Redis 쿼리 : |~ `(?i)(select|insert|update|delete|query|sql|postgres|clickhouse|redis|EXISTS|INCR|SADD|Pipeline)`,gRPC/HTTP 요청 : |~ `(?i)(grpc|http|request|response|evaluate|challenge|handler|ext_authz)`,Health Check 제외 : !~ `kube-probe|/health|/ready`",
+        "type": "custom"
+      },
+      {
+        "allValue": ".+",
+        "current": {"text": "All", "value": "$__all"},
+        "hide": 2,
+        "includeAll": true,
+        "multi": true,
+        "name": "stream",
+        "options": [
+          {"selected": true, "text": "All", "value": "$__all"},
+          {"selected": false, "text": "stdout", "value": "stdout"},
+          {"selected": false, "text": "stderr", "value": "stderr"}
+        ],
+        "query": "stdout,stderr",
+        "type": "custom"
+      },
+      {
+        "current": {"selected": true, "text": "전체", "value": "|= ``"},
+        "description": "애플리케이션 로그 레벨 필터링",
+        "hide": 0,
+        "includeAll": false,
+        "label": "로그 레벨",
+        "multi": false,
+        "name": "log_level",
+        "options": [
+          {"selected": true, "text": "전체", "value": "|= ``"},
+          {"selected": false, "text": "TRACE", "value": "|~ `\"level\": ?\"TRACE\"`"},
+          {"selected": false, "text": "DEBUG", "value": "|~ `\"level\": ?\"DEBUG\"`"},
+          {"selected": false, "text": "INFO", "value": "|~ `\"level\": ?\"INFO\"`"},
+          {"selected": false, "text": "WARN", "value": "|~ `\"level\": ?\"WARN\"`"},
+          {"selected": false, "text": "ERROR", "value": "|~ `\"level\": ?\"ERROR\"`"}
+        ],
+        "query": "전체 : |= ``,TRACE : |~ `\"level\": ?\"TRACE\"`,DEBUG : |~ `\"level\": ?\"DEBUG\"`,INFO : |~ `\"level\": ?\"INFO\"`,WARN : |~ `\"level\": ?\"WARN\"`,ERROR : |~ `\"level\": ?\"ERROR\"`",
+        "type": "custom"
+      }
+    ]
+  },
+  "time": {"from": "now-1h", "to": "now"},
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "[AI] 로그 확인",
+  "uid": "ai-logs-loki",
+  "version": 4
+}

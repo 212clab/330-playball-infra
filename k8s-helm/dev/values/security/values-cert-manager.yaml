@@ -1,0 +1,20 @@
+# kubeadm-dev - cert-manager ClusterIssuer 설정
+# Domain: example.com (dev)
+
+# CP 노드에 배치 (설정 관련)
+nodeSelector:
+  kubernetes.io/hostname: control-plane-1
+
+email: "user@example.com"
+
+cloudflare:
+  secret:
+    awsSecretKey: dev/infra
+    propertyPrefix: "cloudflare_"
+
+certificates:
+  - name: playball-tls
+    dnsNames:
+      - "*.example.com"
+      - "example.com"
+    issuerRef: letsencrypt-prod # 새 도메인이라 prod 사용 가능

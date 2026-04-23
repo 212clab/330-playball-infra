@@ -1,0 +1,5 @@
+apiVersion: v2
+name: kyverno-policies
+description: Custom Kyverno policies for playball cluster
+version: 0.1.0
+appVersion: "1.0.0"

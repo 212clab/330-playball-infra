@@ -1,0 +1,45 @@
+---
+# k6 TestRun CRD - Distributed load test
+apiVersion: k6.io/v1alpha1
+kind: TestRun
+metadata:
+  name: sample-distributed-test
+  namespace: k6-tests
+spec:
+  # Number of parallel k6 pods (distributed runners)
+  parallelism: 4
+
+  # Test script from ConfigMap
+  script:
+    configMap:
+      name: sample-load-test
+      file: test.js
+
+  # Environment variables
+  runner:
+    env:
+      - name: TARGET_URL
+        value: "https://httpbin.org"
+
+    # Resource limits for each k6 pod
+    resources:
+      limits:
+        cpu: "500m"
+        memory: "512Mi"
+      requests:
+        cpu: "250m"
+        memory: "256Mi"
+
+    # Spread pods across nodes for better load distribution
+    affinity:
+      podAntiAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              labelSelector:
+                matchExpressions:
+                  - key: app
+                    operator: In
+                    values:
+                      - k6
+              topologyKey: kubernetes.io/hostname

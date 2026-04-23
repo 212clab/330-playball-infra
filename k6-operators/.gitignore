@@ -1,0 +1,46 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+.terraform.lock.hcl
+crash.log
+crash.*.log
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets
+*.pem
+*.key
+credentials*
+helm/values/values-secrets.yaml
+
+# Go binaries
+bin/
+*.exe
+
+# Helm
+*.tgz
+Chart.lock
+
+# Terraform config (민감정보)
+terraform/config.yaml
+!terraform/config.yaml.example
+
+
+.k6-controller
+.claude
+.claude/
+.idea
+k6-controller/claude.md
+CLAUDE.md

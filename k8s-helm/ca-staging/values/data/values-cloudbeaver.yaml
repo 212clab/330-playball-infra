@@ -1,0 +1,133 @@
+# CloudBeaver - Staging 환경 (부하테스트용 DB 관리)
+# Domain: cloudbeaver.staging.example.com
+# Google OAuth 인증 필요
+
+replicaCount: 1
+
+nodeSelector:
+  role: infra
+
+tolerations:
+  - key: role
+    value: infra
+    effect: NoSchedule
+
+image:
+  repository: dbeaver/cloudbeaver
+  tag: "24.0.0"
+  pullPolicy: IfNotPresent
+
+# OAuth2 Proxy sidecar (Google 로그인 필수)
+oauth2Proxy:
+  enabled: true
+  image:
+    repository: quay.io/oauth2-proxy/oauth2-proxy
+    tag: "v7.6.0"
+  port: 4180
+  config:
+    provider: google
+    cookieSecure: true
+    cookieDomain: ".staging.example.com"
+    cookieRefresh: "1h"
+    cookieExpire: "4h"
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 100m
+      memory: 128Mi
+  # ESO: staging/infra/oauth-teams
+  eso:
+    enabled: true
+    secretStoreRef:
+      name: "aws-secrets-manager"
+      kind: "ClusterSecretStore"
+    remoteRef:
+      key: "staging/infra/oauth-teams"
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 512Mi
+  limits:
+    cpu: 500m
+    memory: 1536Mi
+
+persistence:
+  enabled: false # emptyDir 사용 (EBS AZ 종속성 제거)
+
+# Pod 시작 시 DB 연결 설정 자동 주입
+initialConfig:
+  enabled: true
+  dataSources: |
+    {
+      "folders": {},
+      "connections": {
+        "playball-pg": {
+          "provider": "postgresql",
+          "driver": "postgres-jdbc",
+          "name": "playball-pg",
+          "save-password": false,
+          "show-system-objects": false,
+          "read-only": false,
+          "configuration": {
+            "host": "playball-staging-postgresql.crmg4aoocepo.ap-northeast-2.rds.amazonaws.com",
+            "port": "5432",
+            "database": "playball",
+            "user-name": "playball_user",
+            "url": "jdbc:postgresql://playball-staging-postgresql.crmg4aoocepo.ap-northeast-2.rds.amazonaws.com:5432/playball?sslmode=require",
+            "type": "dev",
+            "provider-properties": {
+              "@dbeaver-show-non-default-db@": "false"
+            }
+          }
+        },
+        "ai-defense-pg": {
+          "provider": "postgresql",
+          "driver": "postgres-jdbc",
+          "name": "ai-defense-pg",
+          "save-password": false,
+          "show-system-objects": false,
+          "read-only": false,
+          "configuration": {
+            "host": "playball-staging-postgresql.crmg4aoocepo.ap-northeast-2.rds.amazonaws.com",
+            "port": "5432",
+            "database": "ai_defense",
+            "user-name": "ai_defense",
+            "url": "jdbc:postgresql://playball-staging-postgresql.crmg4aoocepo.ap-northeast-2.rds.amazonaws.com:5432/ai_defense?sslmode=require",
+            "type": "dev",
+            "provider-properties": {
+              "@dbeaver-show-non-default-db@": "false"
+            }
+          }
+        },
+        "staging-clickhouse": {
+          "provider": "clickhouse",
+          "driver": "com_clickhouse",
+          "name": "Staging ClickHouse (AI Team)",
+          "save-password": false,
+          "show-system-objects": false,
+          "read-only": false,
+          "configuration": {
+            "host": "clickhouse.data.svc.cluster.local",
+            "port": "8123",
+            "database": "ai_defense",
+            "user-name": "default",
+            "url": "jdbc:clickhouse://clickhouse.data.svc.cluster.local:8123/ai_defense",
+            "type": "dev"
+          }
+        }
+      }
+    }
+
+# Istio VirtualService
+virtualService:
+  enabled: true
+  host: "cloudbeaver.staging.example.com"
+  gateway: "istio-system/api-gateway"
+
+# 연결 정보
+# PlayBall PG: user=playball_user, db=playball (RDS)
+# AI Defense PG: user=ai_defense, db=ai_defense (RDS)
+# ClickHouse: user=default, db=ai_defense, host=clickhouse.data.svc.cluster.local:8123

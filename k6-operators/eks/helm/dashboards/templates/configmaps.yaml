@@ -1,0 +1,13 @@
+{{- range $path, $_ := .Files.Glob "*.json" }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-{{ $path | base | trimSuffix ".json" | lower | replace "_" "-" }}
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+data:
+  {{ $path | base }}: |-
+{{ $.Files.Get $path | indent 4 }}
+{{- end }}

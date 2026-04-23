@@ -1,0 +1,276 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {"type": "datasource", "uid": "grafana"},
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "target": {"limit": 100, "matchAny": false, "tags": [], "type": "dashboard"},
+        "type": "dashboard"
+      }
+    ]
+  },
+  "description": "Backoffice Copilot - Post-Review 결과 모니터링 (PostgreSQL 기반)",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "collapsed": false,
+      "gridPos": {"h": 1, "w": 24, "x": 0, "y": 0},
+      "id": 100,
+      "panels": [],
+      "title": "Post-Review KPI",
+      "type": "row"
+    },
+    {
+      "datasource": "PostgreSQL",
+      "description": "조회 기간 내 Post-Review 실행 횟수",
+      "fieldConfig": {"defaults": {"color": {"mode": "thresholds"}, "decimals": 0, "mappings": [], "thresholds": {"mode": "absolute", "steps": [{"color": "blue", "value": null}]}, "unit": "short"}},
+      "gridPos": {"h": 4, "w": 4, "x": 0, "y": 1},
+      "id": 1,
+      "options": {"colorMode": "value", "graphMode": "area", "justifyMode": "auto", "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "showPercentChange": false, "textMode": "auto", "wideLayout": true},
+      "targets": [{"datasource": "PostgreSQL", "format": "table", "rawSql": "SELECT COUNT(*) as count FROM post_review_runs WHERE $__timeFilter(created_at)", "refId": "A"}],
+      "title": "Run 수",
+      "type": "stat"
+    },
+    {
+      "datasource": "PostgreSQL",
+      "description": "검토 대상 세션 총 수",
+      "fieldConfig": {"defaults": {"color": {"mode": "thresholds"}, "decimals": 0, "mappings": [], "thresholds": {"mode": "absolute", "steps": [{"color": "purple", "value": null}]}, "unit": "short"}},
+      "gridPos": {"h": 4, "w": 4, "x": 4, "y": 1},
+      "id": 2,
+      "options": {"colorMode": "value", "graphMode": "area", "justifyMode": "auto", "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "showPercentChange": false, "textMode": "auto", "wideLayout": true},
+      "targets": [{"datasource": "PostgreSQL", "format": "table", "rawSql": "SELECT COUNT(*) as count FROM post_review_session_results WHERE $__timeFilter(created_at)", "refId": "A"}],
+      "title": "검토 세션 수",
+      "type": "stat"
+    },
+    {
+      "datasource": "PostgreSQL",
+      "description": "의심 판정된 세션 수",
+      "fieldConfig": {"defaults": {"color": {"mode": "thresholds"}, "decimals": 0, "mappings": [], "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 1}, {"color": "red", "value": 10}]}, "unit": "short"}},
+      "gridPos": {"h": 4, "w": 4, "x": 8, "y": 1},
+      "id": 3,
+      "options": {"colorMode": "value", "graphMode": "area", "justifyMode": "auto", "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "showPercentChange": false, "textMode": "auto", "wideLayout": true},
+      "targets": [{"datasource": "PostgreSQL", "format": "table", "rawSql": "SELECT COUNT(*) as count FROM post_review_session_results WHERE review_result = 'SUSPICIOUS' AND $__timeFilter(created_at)", "refId": "A"}],
+      "title": "의심 세션 수",
+      "type": "stat"
+    },
+    {
+      "datasource": "PostgreSQL",
+      "description": "의심 세션 비율 (suspicious / candidate)",
+      "fieldConfig": {"defaults": {"color": {"mode": "thresholds"}, "decimals": 1, "mappings": [], "max": 100, "min": 0, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 5}, {"color": "red", "value": 20}]}, "unit": "percent"}},
+      "gridPos": {"h": 4, "w": 4, "x": 12, "y": 1},
+      "id": 4,
+      "options": {"colorMode": "value", "graphMode": "area", "justifyMode": "auto", "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "showPercentChange": false, "textMode": "auto", "wideLayout": true},
+      "targets": [{"datasource": "PostgreSQL", "format": "table", "rawSql": "SELECT CASE WHEN COUNT(*) > 0 THEN 100.0 * SUM(CASE WHEN review_result = 'SUSPICIOUS' THEN 1 ELSE 0 END) / COUNT(*) ELSE 0 END as rate FROM post_review_session_results WHERE $__timeFilter(created_at)", "refId": "A"}],
+      "title": "의심 비율",
+      "type": "stat"
+    },
+    {
+      "datasource": "PostgreSQL",
+      "description": "Backend 전달 실패 세션 수",
+      "fieldConfig": {"defaults": {"color": {"mode": "thresholds"}, "decimals": 0, "mappings": [], "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 1}, {"color": "red", "value": 5}]}, "unit": "short"}},
+      "gridPos": {"h": 4, "w": 4, "x": 16, "y": 1},
+      "id": 5,
+      "options": {"colorMode": "value", "graphMode": "area", "justifyMode": "auto", "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "showPercentChange": false, "textMode": "auto", "wideLayout": true},
+      "targets": [{"datasource": "PostgreSQL", "format": "table", "rawSql": "SELECT 0 as count WHERE false", "refId": "A"}],
+      "title": "전달 실패 수",
+      "type": "stat"
+    },
+    {
+      "datasource": "PostgreSQL",
+      "description": "Raw fallback 비율",
+      "fieldConfig": {"defaults": {"color": {"mode": "thresholds"}, "decimals": 1, "mappings": [], "max": 100, "min": 0, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 10}, {"color": "red", "value": 30}]}, "unit": "percent"}},
+      "gridPos": {"h": 4, "w": 4, "x": 20, "y": 1},
+      "id": 6,
+      "options": {"colorMode": "value", "graphMode": "area", "justifyMode": "auto", "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "showPercentChange": false, "textMode": "auto", "wideLayout": true},
+      "targets": [{"datasource": "PostgreSQL", "format": "table", "rawSql": "SELECT 0 as rate WHERE false", "refId": "A"}],
+      "title": "Raw Fallback 비율",
+      "type": "stat"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {"h": 1, "w": 24, "x": 0, "y": 5},
+      "id": 101,
+      "panels": [],
+      "title": "Post-Review 추이",
+      "type": "row"
+    },
+    {
+      "datasource": "PostgreSQL",
+      "description": "시간대별 검토 세션 수 추이",
+      "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"}, "custom": {"axisBorderShow": false, "axisCenteredZero": false, "axisColorMode": "text", "axisLabel": "", "axisPlacement": "auto", "barAlignment": 0, "barWidthFactor": 0.6, "drawStyle": "line", "fillOpacity": 20, "gradientMode": "opacity", "hideFrom": {"legend": false, "tooltip": false, "viz": false}, "insertNulls": false, "lineInterpolation": "smooth", "lineWidth": 2, "pointSize": 5, "scaleDistribution": {"type": "linear"}, "showPoints": "never", "spanNulls": false, "stacking": {"group": "A", "mode": "none"}, "thresholdsStyle": {"mode": "off"}}, "mappings": [], "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]}, "unit": "short"}},
+      "gridPos": {"h": 7, "w": 12, "x": 0, "y": 6},
+      "id": 10,
+      "options": {"legend": {"calcs": ["sum", "mean"], "displayMode": "table", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [{"datasource": "PostgreSQL", "format": "time_series", "rawSql": "SELECT date_trunc('hour', created_at) as time, COUNT(*) as \"검토 세션\" FROM post_review_session_results WHERE $__timeFilter(created_at) GROUP BY 1 ORDER BY 1", "refId": "A"}],
+      "title": "검토 세션 수 추이",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "PostgreSQL",
+      "description": "시간대별 의심 세션 수 추이",
+      "fieldConfig": {"defaults": {"color": {"mode": "thresholds"}, "custom": {"axisBorderShow": false, "axisCenteredZero": false, "axisColorMode": "text", "axisLabel": "", "axisPlacement": "auto", "barAlignment": 0, "barWidthFactor": 0.6, "drawStyle": "line", "fillOpacity": 20, "gradientMode": "none", "hideFrom": {"legend": false, "tooltip": false, "viz": false}, "insertNulls": false, "lineInterpolation": "smooth", "lineWidth": 2, "pointSize": 5, "scaleDistribution": {"type": "linear"}, "showPoints": "never", "spanNulls": false, "stacking": {"group": "A", "mode": "none"}, "thresholdsStyle": {"mode": "area"}}, "mappings": [], "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 5}, {"color": "red", "value": 20}]}, "unit": "short"}},
+      "gridPos": {"h": 7, "w": 12, "x": 12, "y": 6},
+      "id": 11,
+      "options": {"legend": {"calcs": ["sum", "mean"], "displayMode": "table", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [{"datasource": "PostgreSQL", "format": "time_series", "rawSql": "SELECT date_trunc('hour', created_at) as time, COUNT(*) as \"의심 세션\" FROM post_review_session_results WHERE review_result = 'SUSPICIOUS' AND $__timeFilter(created_at) GROUP BY 1 ORDER BY 1", "refId": "A"}],
+      "title": "의심 세션 수 추이",
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {"h": 1, "w": 24, "x": 0, "y": 13},
+      "id": 102,
+      "panels": [],
+      "title": "상태 분포",
+      "type": "row"
+    },
+    {
+      "datasource": "PostgreSQL",
+      "description": "Run 실행 상태 분포 (SUCCESS / PARTIAL_SUCCESS / FAILED)",
+      "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"}, "custom": {"hideFrom": {"legend": false, "tooltip": false, "viz": false}}, "mappings": [], "unit": "short"}, "overrides": [{"matcher": {"id": "byName", "options": "SUCCESS"}, "properties": [{"id": "color", "value": {"fixedColor": "green", "mode": "fixed"}}]}, {"matcher": {"id": "byName", "options": "PARTIAL_SUCCESS"}, "properties": [{"id": "color", "value": {"fixedColor": "yellow", "mode": "fixed"}}]}, {"matcher": {"id": "byName", "options": "FAILED"}, "properties": [{"id": "color", "value": {"fixedColor": "red", "mode": "fixed"}}]}]},
+      "gridPos": {"h": 7, "w": 6, "x": 0, "y": 14},
+      "id": 20,
+      "options": {"displayLabels": ["name", "percent"], "legend": {"displayMode": "table", "placement": "bottom", "showLegend": true, "values": ["value", "percent"]}, "pieType": "pie", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "tooltip": {"mode": "single", "sort": "none"}},
+      "targets": [{"datasource": "PostgreSQL", "format": "table", "rawSql": "SELECT status, COUNT(*) as count FROM post_review_runs WHERE $__timeFilter(created_at) GROUP BY status", "refId": "A"}],
+      "title": "Run 상태 분포",
+      "transformations": [{"id": "rowsToFields", "options": {"mappings": [{"fieldName": "status", "handlerKey": "field.name"}, {"fieldName": "count", "handlerKey": "field.value"}]}}],
+      "type": "piechart"
+    },
+    {
+      "datasource": "PostgreSQL",
+      "description": "세션 판정 결과 분포 (NORMAL / SUSPICIOUS)",
+      "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"}, "custom": {"hideFrom": {"legend": false, "tooltip": false, "viz": false}}, "mappings": [], "unit": "short"}, "overrides": [{"matcher": {"id": "byName", "options": "NORMAL"}, "properties": [{"id": "color", "value": {"fixedColor": "green", "mode": "fixed"}}]}, {"matcher": {"id": "byName", "options": "SUSPICIOUS"}, "properties": [{"id": "color", "value": {"fixedColor": "red", "mode": "fixed"}}]}]},
+      "gridPos": {"h": 7, "w": 6, "x": 6, "y": 14},
+      "id": 21,
+      "options": {"displayLabels": ["name", "percent"], "legend": {"displayMode": "table", "placement": "bottom", "showLegend": true, "values": ["value", "percent"]}, "pieType": "pie", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "tooltip": {"mode": "single", "sort": "none"}},
+      "targets": [{"datasource": "PostgreSQL", "format": "table", "rawSql": "SELECT review_result, COUNT(*) as count FROM post_review_session_results WHERE $__timeFilter(created_at) GROUP BY review_result", "refId": "A"}],
+      "title": "판정 결과 분포",
+      "transformations": [{"id": "rowsToFields", "options": {"mappings": [{"fieldName": "review_result", "handlerKey": "field.name"}, {"fieldName": "count", "handlerKey": "field.value"}]}}],
+      "type": "piechart"
+    },
+    {
+      "datasource": "PostgreSQL",
+      "description": "Backend 전달 상태 분포 (PENDING / SENT / FAILED)",
+      "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"}, "custom": {"hideFrom": {"legend": false, "tooltip": false, "viz": false}}, "mappings": [], "unit": "short"}, "overrides": [{"matcher": {"id": "byName", "options": "SENT"}, "properties": [{"id": "color", "value": {"fixedColor": "green", "mode": "fixed"}}]}, {"matcher": {"id": "byName", "options": "PENDING"}, "properties": [{"id": "color", "value": {"fixedColor": "yellow", "mode": "fixed"}}]}, {"matcher": {"id": "byName", "options": "FAILED"}, "properties": [{"id": "color", "value": {"fixedColor": "red", "mode": "fixed"}}]}]},
+      "gridPos": {"h": 7, "w": 6, "x": 12, "y": 14},
+      "id": 22,
+      "options": {"displayLabels": ["name", "percent"], "legend": {"displayMode": "table", "placement": "bottom", "showLegend": true, "values": ["value", "percent"]}, "pieType": "pie", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "tooltip": {"mode": "single", "sort": "none"}},
+      "targets": [{"datasource": "PostgreSQL", "format": "table", "rawSql": "SELECT 'N/A' as backend_delivery_status, 0 as count WHERE false", "refId": "A"}],
+      "title": "전달 상태 분포",
+      "transformations": [{"id": "rowsToFields", "options": {"mappings": [{"fieldName": "backend_delivery_status", "handlerKey": "field.name"}, {"fieldName": "count", "handlerKey": "field.value"}]}}],
+      "type": "piechart"
+    },
+    {
+      "datasource": "PostgreSQL",
+      "description": "시간대별 전달 실패 추이",
+      "fieldConfig": {"defaults": {"color": {"mode": "thresholds"}, "custom": {"axisBorderShow": false, "axisCenteredZero": false, "axisColorMode": "text", "axisLabel": "", "axisPlacement": "auto", "barAlignment": 0, "barWidthFactor": 0.6, "drawStyle": "bars", "fillOpacity": 80, "gradientMode": "none", "hideFrom": {"legend": false, "tooltip": false, "viz": false}, "insertNulls": false, "lineInterpolation": "linear", "lineWidth": 1, "pointSize": 5, "scaleDistribution": {"type": "linear"}, "showPoints": "never", "spanNulls": false, "stacking": {"group": "A", "mode": "none"}, "thresholdsStyle": {"mode": "area"}}, "mappings": [], "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 1}, {"color": "red", "value": 5}]}, "unit": "short"}},
+      "gridPos": {"h": 7, "w": 6, "x": 18, "y": 14},
+      "id": 23,
+      "options": {"legend": {"calcs": ["sum"], "displayMode": "table", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [{"datasource": "PostgreSQL", "format": "time_series", "rawSql": "SELECT now() as time, 0 as \"전달 실패\" WHERE false", "refId": "A"}],
+      "title": "전달 실패 추이",
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {"h": 1, "w": 24, "x": 0, "y": 21},
+      "id": 103,
+      "panels": [],
+      "title": "Fallback & Signals",
+      "type": "row"
+    },
+    {
+      "datasource": "PostgreSQL",
+      "description": "시간대별 Raw Fallback 비율 추이",
+      "fieldConfig": {"defaults": {"color": {"mode": "thresholds"}, "custom": {"axisBorderShow": false, "axisCenteredZero": false, "axisColorMode": "text", "axisLabel": "", "axisPlacement": "auto", "barAlignment": 0, "barWidthFactor": 0.6, "drawStyle": "line", "fillOpacity": 20, "gradientMode": "none", "hideFrom": {"legend": false, "tooltip": false, "viz": false}, "insertNulls": false, "lineInterpolation": "smooth", "lineWidth": 2, "pointSize": 5, "scaleDistribution": {"type": "linear"}, "showPoints": "never", "spanNulls": false, "stacking": {"group": "A", "mode": "none"}, "thresholdsStyle": {"mode": "area"}}, "mappings": [], "max": 100, "min": 0, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 10}, {"color": "red", "value": 30}]}, "unit": "percent"}},
+      "gridPos": {"h": 7, "w": 12, "x": 0, "y": 22},
+      "id": 30,
+      "options": {"legend": {"calcs": ["mean", "max"], "displayMode": "table", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [{"datasource": "PostgreSQL", "format": "time_series", "rawSql": "SELECT now() as time, 0 as \"Raw Fallback %\" WHERE false", "refId": "A"}],
+      "title": "Raw Fallback 비율 추이",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "PostgreSQL",
+      "description": "자주 발생하는 의심 시그널 Top 10",
+      "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"}, "custom": {"align": "auto", "cellOptions": {"type": "auto"}, "inspect": false}, "mappings": [], "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]}}, "overrides": [{"matcher": {"id": "byName", "options": "count"}, "properties": [{"id": "custom.cellOptions", "value": {"mode": "gradient", "type": "gauge"}}, {"id": "color", "value": {"mode": "continuous-BlPu"}}]}]},
+      "gridPos": {"h": 7, "w": 12, "x": 12, "y": 22},
+      "id": 31,
+      "options": {"cellHeight": "sm", "footer": {"countRows": false, "fields": "", "reducer": ["sum"], "show": false}, "showHeader": true, "sortBy": [{"desc": true, "displayName": "count"}]},
+      "targets": [{"datasource": "PostgreSQL", "format": "table", "rawSql": "SELECT 'N/A' as signal, 0 as count WHERE false", "refId": "A"}],
+      "title": "Top 의심 시그널",
+      "type": "table"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {"h": 1, "w": 24, "x": 0, "y": 29},
+      "id": 104,
+      "panels": [],
+      "title": "최근 의심 세션",
+      "type": "row"
+    },
+    {
+      "datasource": "PostgreSQL",
+      "description": "최근 의심 판정된 경기 목록",
+      "fieldConfig": {"defaults": {"color": {"mode": "thresholds"}, "custom": {"align": "auto", "cellOptions": {"type": "auto"}, "inspect": false}, "mappings": [], "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]}}, "overrides": [{"matcher": {"id": "byName", "options": "suspicious_count"}, "properties": [{"id": "custom.cellOptions", "value": {"mode": "gradient", "type": "gauge"}}, {"id": "color", "value": {"mode": "continuous-RdYlGn", "seriesBy": "max"}}, {"id": "thresholds", "value": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 3}, {"color": "red", "value": 10}]}}]}, {"matcher": {"id": "byName", "options": "status"}, "properties": [{"id": "mappings", "value": [{"options": {"FAILED": {"color": "red", "index": 2, "text": "실패"}, "PARTIAL_SUCCESS": {"color": "yellow", "index": 1, "text": "부분 성공"}, "SUCCESS": {"color": "green", "index": 0, "text": "성공"}}, "type": "value"}]}]}]},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 30},
+      "id": 40,
+      "options": {"cellHeight": "sm", "footer": {"countRows": false, "fields": "", "reducer": ["sum"], "show": false}, "showHeader": true, "sortBy": [{"desc": true, "displayName": "created_at"}]},
+      "targets": [{"datasource": "PostgreSQL", "format": "table", "rawSql": "SELECT r.match_id as \"경기 ID\", COUNT(s.session_id) as \"검토 수\", COUNT(s.session_id) FILTER (WHERE s.review_result = 'SUSPICIOUS') as \"의심 수\", r.status as \"상태\", r.created_at as \"시간\" FROM post_review_runs r LEFT JOIN post_review_session_results s ON s.match_id = r.match_id WHERE $__timeFilter(r.created_at) GROUP BY r.match_id, r.status, r.created_at HAVING COUNT(s.session_id) FILTER (WHERE s.review_result = 'SUSPICIOUS') > 0 ORDER BY r.created_at DESC LIMIT 20", "refId": "A"}],
+      "title": "최근 의심 경기 목록",
+      "type": "table"
+    },
+    {
+      "datasource": "PostgreSQL",
+      "description": "최근 의심 판정된 세션 목록",
+      "fieldConfig": {"defaults": {"color": {"mode": "thresholds"}, "custom": {"align": "auto", "cellOptions": {"type": "auto"}, "inspect": false}, "mappings": [], "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]}}, "overrides": [{"matcher": {"id": "byName", "options": "backend_delivery_status"}, "properties": [{"id": "mappings", "value": [{"options": {"FAILED": {"color": "red", "index": 2, "text": "전달 실패"}, "PENDING": {"color": "yellow", "index": 1, "text": "전달 대기"}, "SENT": {"color": "green", "index": 0, "text": "전달 완료"}}, "type": "value"}]}]}, {"matcher": {"id": "byName", "options": "review_result"}, "properties": [{"id": "mappings", "value": [{"options": {"NORMAL": {"color": "green", "index": 0, "text": "정상"}, "SUSPICIOUS": {"color": "red", "index": 1, "text": "의심"}}, "type": "value"}]}]}]},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 30},
+      "id": 41,
+      "options": {"cellHeight": "sm", "footer": {"countRows": false, "fields": "", "reducer": ["sum"], "show": false}, "showHeader": true, "sortBy": [{"desc": true, "displayName": "created_at"}]},
+      "targets": [{"datasource": "PostgreSQL", "format": "table", "rawSql": "SELECT r.match_id as \"경기 ID\", s.session_id as \"세션 ID\", s.review_result as \"판정\", s.session_analysis_json::text as \"판단 근거\", s.created_at as \"시간\" FROM post_review_session_results s JOIN post_review_runs r ON s.match_id = r.match_id WHERE s.review_result = 'SUSPICIOUS' AND $__timeFilter(s.created_at) ORDER BY s.created_at DESC LIMIT 20", "refId": "A"}],
+      "title": "최근 의심 세션 목록",
+      "type": "table"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {"h": 1, "w": 24, "x": 0, "y": 38},
+      "id": 105,
+      "panels": [],
+      "title": "전달 실패 세션",
+      "type": "row"
+    },
+    {
+      "datasource": "PostgreSQL",
+      "description": "Backend 전달 실패한 의심 세션 목록",
+      "fieldConfig": {"defaults": {"color": {"mode": "thresholds"}, "custom": {"align": "auto", "cellOptions": {"type": "auto"}, "inspect": false}, "mappings": [], "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]}}, "overrides": []},
+      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 39},
+      "id": 50,
+      "options": {"cellHeight": "sm", "footer": {"countRows": false, "fields": "", "reducer": ["sum"], "show": false}, "showHeader": true, "sortBy": [{"desc": true, "displayName": "created_at"}]},
+      "targets": [{"datasource": "PostgreSQL", "format": "table", "rawSql": "SELECT NULL::text as \"경기 ID\", NULL::text as \"세션 ID\", NULL::text as \"판단 근거\", NULL::bigint as \"구간 시작\", NULL::bigint as \"구간 끝\", NULL::timestamptz as \"시간\" WHERE false", "refId": "A"}],
+      "title": "전달 실패 세션 목록",
+      "type": "table"
+    }
+  ],
+  "preload": false,
+  "refresh": "1m",
+  "schemaVersion": 40,
+  "tags": ["ai", "backoffice", "copilot", "post-review"],
+  "templating": {
+    "list": []
+  },
+  "time": {"from": "now-24h", "to": "now"},
+  "timepicker": {"refresh_intervals": ["30s", "1m", "5m", "15m", "30m"]},
+  "timezone": "Asia/Seoul",
+  "title": "[AI] Backoffice Copilot - Post-Review 결과",
+  "uid": "ai-post-review-results",
+  "version": 1,
+  "weekStart": ""
+}

@@ -1,0 +1,64 @@
+# Kafka Staging Environment
+# AWS EKS Cluster - Pod 기반 배포
+
+replicas: 1  # Staging은 비용 절감을 위해 1대
+
+kraft:
+  clusterId: "playball-staging-kafka-001"
+
+config:
+  processRoles: broker,controller
+  controllerQuorumVoters: "0@kafka-0.kafka-headless.messaging.svc.cluster.local:9093"
+  advertisedListeners: "PLAINTEXT://kafka-0.kafka-headless.messaging.svc.cluster.local:9092"
+
+  # 토픽 기본값
+  numPartitions: 3
+  defaultReplicationFactor: 1
+  minInsyncReplicas: 1
+
+  # 로그 보존 (72시간)
+  logRetentionHours: 72
+  logRetentionBytes: 10737418240  # 10GB
+
+persistence:
+  enabled: true
+  storageClass: gp3
+  size: 10Gi
+
+resources:
+  requests:
+    cpu: 500m
+    memory: 1Gi
+  limits:
+    cpu: 1000m
+    memory: 2Gi
+
+exporter:
+  enabled: true
+
+serviceMonitor:
+  enabled: true
+  interval: 30s
+
+# infra ON_DEMAND 노드에 배치 (StatefulSet 데이터 유실 방지)
+nodeSelector:
+  role: infra
+tolerations:
+  - key: role
+    value: infra
+    effect: NoSchedule
+
+# Anti-affinity 설정 (Prod에서 replicas > 1일 때 사용)
+affinity: {}
+
+# 초기 토픽 생성
+topics:
+  - name: payment-completed
+    partitions: 3
+    replicationFactor: 1
+  - name: order-created
+    partitions: 3
+    replicationFactor: 1
+  - name: order-cancelled
+    partitions: 3
+    replicationFactor: 1

@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  k6-controller:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "6060:8080"
+    environment:
+      - PORT=8080
+      - LOCAL_MODE=true
+      - DEFAULT_ENVIRONMENT=dev
+      - TARGET_URL_DEV=https://api.dev.example.com
+      - TARGET_URL_STAGING=https://api.staging.example.com
+      - INTERNAL_API_KEY=CHANGE_ME_INTERNAL_API_KEY
+      - TZ=Asia/Seoul
+    volumes:
+      # 로컬 개발 시 스크립트 변경 즉시 반영
+      - ./scripts:/app/scripts:ro
+      - ./templates:/app/templates:ro
+      - ./static:/app/static:ro
+      - ./results:/app/results
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8080/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # k6 로컬 실행용 (선택사항)
+  k6:
+    image: grafana/k6:latest
+    profiles:
+      - k6
+    volumes:
+      - ./scripts:/scripts:ro
+    environment:
+      - K6_OUT=json=/results/output.json
+    depends_on:
+      - k6-controller
+
+networks:
+  default:
+    name: k6-network

@@ -1,0 +1,128 @@
+# OpenTelemetry Collector - Dev 환경
+# OCI 직접 배포용 (prefix 없음)
+# Tail-based Sampling으로 스토리지 최적화
+
+fullnameOverride: otel-collector  # 서비스명 단순화
+mode: deployment
+replicaCount: 1
+
+# 0.147.1 버전부터 필수
+image:
+  repository: otel/opentelemetry-collector-contrib
+
+# CP 노드에 배치
+nodeSelector:
+  kubernetes.io/hostname: control-plane-1
+
+tolerations:
+  - key: "node-role.kubernetes.io/control-plane"
+    operator: "Exists"
+    effect: "NoSchedule"
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+config:
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: 0.0.0.0:4317
+        http:
+          endpoint: 0.0.0.0:4318
+
+  processors:
+    batch:
+      timeout: 5s
+      send_batch_size: 512
+
+    # Trace service.name 변환 (Kiali 호환: <name>.<namespace>)
+    transform/traces:
+      trace_statements:
+        - context: resource
+          statements:
+            - set(attributes["service.name"], Concat([attributes["service.name"], attributes["service.namespace"]], ".")) where attributes["service.namespace"] != nil
+
+    # OTel → Prometheus 라벨 변환 (대시보드 호환)
+    transform:
+      metric_statements:
+        - context: datapoint
+          statements:
+            # Resource attributes → metric labels
+            - set(attributes["service_name"], resource.attributes["service.name"])
+            - set(attributes["namespace"], resource.attributes["service.namespace"])
+            # app 라벨 설정 (Promtail/Loki와 통일, 대시보드 호환)
+            - set(attributes["app"], resource.attributes["service.name"])
+            # HTTP semantic convention 라벨 변환 (OTEL dots → Prometheus underscores)
+            - set(attributes["http_route"], attributes["http.route"]) where attributes["http.route"] != nil
+            - set(attributes["http_response_status_code"], attributes["http.response.status_code"]) where attributes["http.response.status_code"] != nil
+            - set(attributes["http_request_method"], attributes["http.request.method"]) where attributes["http.request.method"] != nil
+
+    # Tail-based Sampling
+    tail_sampling:
+      decision_wait: 10s
+      num_traces: 50000
+      expected_new_traces_per_sec: 50
+      policies:
+        # 에러 Trace: 100% 수집
+        - name: error-policy
+          type: status_code
+          status_code:
+            status_codes: [ERROR]
+        # 느린 요청 (>3초): 100% 수집
+        - name: latency-policy
+          type: latency
+          latency:
+            threshold_ms: 3000
+        # 정상 요청: 10% 샘플링
+        - name: probabilistic-policy
+          type: probabilistic
+          probabilistic:
+            sampling_percentage: 10
+
+  exporters:
+    # Traces → Tempo
+    otlp/tempo:
+      endpoint: tempo.monitoring.svc.cluster.local:4317
+      tls:
+        insecure: true
+
+    # Metrics → Prometheus (remote write)
+    prometheusremotewrite:
+      endpoint: http://prom-prometheus.monitoring.svc.cluster.local:9090/api/v1/write
+      tls:
+        insecure: true
+
+    # Logs → Loki (OTLP)
+    otlphttp/loki:
+      endpoint: http://loki.monitoring.svc.cluster.local:3100/otlp
+      tls:
+        insecure: true
+
+    debug:
+      verbosity: basic
+
+  extensions:
+    health_check:
+      endpoint: 0.0.0.0:13133
+
+  service:
+    extensions: [health_check]
+    pipelines:
+      traces:
+        receivers: [otlp]
+        processors: [transform/traces, tail_sampling, batch]  # transform으로 service.name 변환, tail_sampling 후 batch
+        exporters: [otlp/tempo, debug]
+      metrics:
+        receivers: [otlp]
+        processors: [transform, batch]
+        exporters: [prometheusremotewrite, debug]
+      logs:
+        receivers: [otlp]
+        processors: [batch]
+        exporters: [otlphttp/loki, debug]

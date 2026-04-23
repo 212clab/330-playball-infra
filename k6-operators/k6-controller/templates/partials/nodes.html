@@ -1,0 +1,25 @@
+{{define "partials/nodes"}}
+{{if .LocalMode}}
+<div class="node-card">
+    <div class="node-info">
+        <div class="node-ip">localhost</div>
+        <div class="node-detail">Docker · k6 binary</div>
+    </div>
+    <span class="node-status ready">Ready</span>
+</div>
+{{else}}
+    {{if .Nodes}}
+        {{range .Nodes}}
+        <div class="node-card {{if ne .Status "Ready"}}pending{{end}}">
+            <div class="node-info">
+                <div class="node-ip">{{.IP}}</div>
+                <div class="node-detail">{{.InstanceType}} · {{.VUCapacity}} VU</div>
+            </div>
+            <span class="node-status {{if eq .Status "Ready"}}ready{{else}}pending{{end}}">{{.Status}}</span>
+        </div>
+        {{end}}
+    {{else}}
+        <div style="color: var(--text-subtle); font-size: 13px;">노드 없음</div>
+    {{end}}
+{{end}}
+{{end}}

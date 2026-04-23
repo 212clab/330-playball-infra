@@ -1,0 +1,35 @@
+{{define "partials/endpoint-tree"}}
+{{range .Services}}
+<div class="service-group" id="service-{{.Name}}">
+    <div class="service-header" onclick="toggleServiceGroup('{{.Name}}')">
+        <span class="service-toggle">▶</span>
+        <input type="checkbox" class="service-checkbox" id="check-service-{{.Name}}"
+               onclick="event.stopPropagation(); toggleServiceEndpoints('{{.Name}}')">
+        <div class="service-info">
+            <div class="service-name">{{.DisplayName}}</div>
+            <div class="service-desc">{{.Description}}</div>
+        </div>
+        <span class="service-count" id="count-{{.Name}}">0/{{len .Endpoints}}</span>
+    </div>
+    <div class="endpoint-list">
+        {{$svc := .}}
+        {{range .Endpoints}}
+        <label class="endpoint-checkbox-item" for="check-{{$svc.Name}}-{{.Name}}" id="item-{{$svc.Name}}-{{.Name}}">
+            <input type="checkbox" class="endpoint-checkbox" id="check-{{$svc.Name}}-{{.Name}}"
+                   data-endpoint='{"id":"{{$svc.Name}}-{{.Name}}","service":"{{$svc.Name}}","name":"{{.Name}}","method":"{{.Method}}","path":"{{.Path}}","requireAuth":{{.RequiresAuth}},"schema":{{.SchemaJSON}}}'
+                   data-service="{{$svc.Name}}"
+                   onchange="toggleEndpoint('{{$svc.Name}}-{{.Name}}', '{{$svc.Name}}')">
+            <div class="endpoint-info">
+                <div class="endpoint-name">
+                    <span class="method-badge {{.Method | lower}}">{{.Method}}</span>
+                    {{.Name}}
+                    {{if .RequiresAuth}}<span class="auth-badge">🔑</span>{{end}}
+                </div>
+                <div class="endpoint-path">{{.Path}}</div>
+            </div>
+        </label>
+        {{end}}
+    </div>
+</div>
+{{end}}
+{{end}}

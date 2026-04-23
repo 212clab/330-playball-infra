@@ -1,0 +1,59 @@
+# ArgoCD values for k6-loadtest cluster
+
+global:
+  domain: argocd.loadtest.example.com
+  nodeSelector:
+    role: infra
+
+server:
+  ingress:
+    enabled: false  # Using ALB Ingress instead
+
+  # HTTPS configuration
+  extraArgs:
+    - --insecure  # TLS termination at ALB
+
+configs:
+  cm:
+    url: https://argocd.loadtest.example.com
+
+    # Dex configuration for Google OAuth
+    dex.config: |
+      connectors:
+        - type: google
+          id: google
+          name: Google
+          config:
+            clientID: $argocd-google-oauth:clientId
+            clientSecret: $argocd-google-oauth:clientSecret
+            redirectURI: https://argocd.loadtest.example.com/api/dex/callback
+
+  rbac:
+    policy.csv: |
+      # Admin access for specific users
+      g, admin@example.com, role:admin
+    policy.default: role:readonly
+
+controller:
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+repoServer:
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+
+applicationSet:
+  enabled: false
+
+notifications:
+  enabled: false

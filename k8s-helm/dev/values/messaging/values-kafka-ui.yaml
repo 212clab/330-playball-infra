@@ -1,0 +1,36 @@
+# Kafka UI Dev Environment
+
+image:
+  repository: provectuslabs/kafka-ui
+  tag: v0.7.2
+  pullPolicy: IfNotPresent
+
+kafka:
+  bootstrapServers: kafka-headless.messaging.svc.cluster.local:9092
+  clusterName: playball-dev
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: 200m
+    memory: 256Mi
+
+# OAuth2 Proxy (Google OAuth 보호)
+oauth2Proxy:
+  enabled: false  # TODO: OAuth2 Proxy 추가 시 true로
+
+virtualService:
+  enabled: true
+  host: kafka-dev.example.com
+  gateway: istio-system/playball-gateway
+
+# Control Plane 노드에 배치
+nodeSelector:
+  kubernetes.io/hostname: control-plane-1
+
+tolerations:
+  - key: "node-role.kubernetes.io/control-plane"
+    operator: "Exists"
+    effect: "NoSchedule"

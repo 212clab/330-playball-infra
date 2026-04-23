@@ -1,0 +1,326 @@
+/* Base styles - Variables, Reset, Header, Layout */
+
+:root {
+    --primary: #00C292;
+    --primary-hover: #00A67D;
+    --primary-light: rgba(0, 194, 146, 0.1);
+    --secondary: #0A91BD;
+    --background: #0A0A0A;
+    --surface: #141414;
+    --surface-hover: #1A1A1A;
+    --border: #262626;
+    --border-light: #333333;
+    --text: #FAFAFA;
+    --text-muted: #A1A1A1;
+    --text-subtle: #737373;
+    --destructive: #EF4444;
+    --warning: #F59E0B;
+    --success: #22C55E;
+    --radius: 10px;
+    --radius-sm: 6px;
+    --radius-lg: 14px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    background: var(--background);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.5;
+}
+
+/* Header */
+header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.playball-logo { height: 28px; width: auto; }
+.logo-divider { width: 1px; height: 24px; background: var(--border); }
+
+.header-install-cmd {
+    font-family: 'SF Mono', Monaco, monospace;
+    font-size: 10px;
+    color: #4ade80;
+    background: #1a1a1a;
+    padding: 3px 8px;
+    border-radius: 4px;
+    border: 1px solid #333;
+    margin-left: 8px;
+}
+
+.mode-badge {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 4px;
+    margin-left: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.mode-badge.local {
+    background: rgba(245, 158, 11, 0.15);
+    color: #F59E0B;
+    border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.mode-badge.eks {
+    background: rgba(59, 130, 246, 0.15);
+    color: #3B82F6;
+    border: 1px solid rgba(59, 130, 246, 0.3);
+}
+
+.header-right {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.target-url-link {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    text-decoration: none;
+    background: var(--background);
+    padding: 6px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    transition: all 0.15s ease;
+}
+
+.target-url-link:hover {
+    border-color: var(--primary);
+    background: rgba(99, 102, 241, 0.05);
+}
+
+.target-url-link:hover .swagger-icon { opacity: 1; }
+
+.target-url {
+    font-family: 'SF Mono', Monaco, monospace;
+    font-size: 12px;
+    color: var(--text-subtle);
+}
+
+.swagger-icon {
+    font-size: 11px;
+    opacity: 0.5;
+    transition: opacity 0.15s ease;
+}
+
+.env-selector {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.env-selector select {
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 6px 12px;
+    background: var(--background);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.env-selector select:hover {
+    border-color: var(--primary);
+}
+
+.env-selector select:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px rgba(0, 194, 146, 0.2);
+}
+
+.swagger-link {
+    font-size: 14px;
+    text-decoration: none;
+    opacity: 0.6;
+    transition: opacity 0.15s ease;
+}
+
+.swagger-link:hover {
+    opacity: 1;
+}
+
+.status-indicator {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-radius: var(--radius);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.status-indicator.idle { background: rgba(34, 197, 94, 0.1); color: var(--success); }
+.status-indicator.running { background: rgba(239, 68, 68, 0.1); color: var(--destructive); animation: pulse 1.5s infinite; }
+
+.status-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+.help-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--background);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.help-btn:hover {
+    background: var(--surface);
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+.grafana-link {
+    color: var(--primary);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 8px 16px;
+    border-radius: var(--radius);
+    transition: background 0.15s;
+}
+
+.grafana-link:hover { background: var(--primary-light); }
+
+/* Main Layout */
+.main-container {
+    display: grid;
+    grid-template-columns: 460px 1fr;
+    gap: 24px;
+    padding: 24px;
+    max-width: 1600px;
+    margin: 0 auto;
+    min-height: 62vh;
+}
+
+/* 3-Column Layout */
+.main-container.three-column {
+    grid-template-columns: 456px 384px 1fr;
+    max-width: 2500px;
+    min-width: 1200px;
+    overflow-x: auto;
+    overflow-y: auto;
+}
+
+.col-settings {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    overflow-y: auto;
+    max-height: calc(100vh - 112px);
+}
+
+.col-data {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    overflow-y: auto;
+    max-height: calc(100vh - 112px);
+}
+
+.col-monitor {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-height: 0;
+    overflow-y: auto;
+    max-height: 70vh;
+}
+
+.left-column { display: flex; flex-direction: column; gap: 16px; }
+.right-column { display: flex; flex-direction: column; gap: 16px; }
+
+/* Split row layout */
+.split-row {
+    display: flex;
+    gap: 16px;
+}
+
+.split-panel {
+    flex: 1;
+    min-width: 0;
+}
+
+/* Theme toggle button */
+.theme-toggle-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--background);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: 16px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.theme-toggle-btn:hover {
+    background: var(--surface);
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+/* Light mode overrides */
+[data-theme="light"] {
+    --primary: #00A67D;
+    --primary-hover: #008F6B;
+    --primary-light: rgba(0, 166, 125, 0.1);
+    --background: #F5F5F5;
+    --surface: #FFFFFF;
+    --surface-hover: #FAFAFA;
+    --border: #E5E5E5;
+    --border-light: #D4D4D4;
+    --text: #171717;
+    --text-muted: #525252;
+    --text-subtle: #737373;
+    --destructive: #DC2626;
+    --warning: #D97706;
+    --success: #16A34A;
+}
+[data-theme="light"] header {
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+[data-theme="light"] .header-install-cmd {
+    background: #f0f0f0;
+    color: #16A34A;
+    border-color: #d4d4d4;
+}
+[data-theme="light"] .log-container {
+    background: #fafafa;
+}

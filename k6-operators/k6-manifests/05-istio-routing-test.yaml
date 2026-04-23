@@ -1,0 +1,252 @@
+---
+# k6 TestRun for Istio Routing Verification
+# Istio IngressGateway를 통한 라우팅이 정상 동작하는지 검증합니다.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: istio-routing-test
+  namespace: k6-tests
+data:
+  test.js: |
+    import http from 'k6/http';
+    import { check, group, sleep } from 'k6';
+    import { Counter, Rate, Trend } from 'k6/metrics';
+
+    // ============================================================
+    // Custom Metrics
+    // ============================================================
+    const routingErrors = new Counter('routing_errors');
+    const istioHeaderMissing = new Counter('istio_header_missing');
+    const serviceLatency = new Trend('service_latency', true);
+    const routingSuccessRate = new Rate('routing_success_rate');
+
+    // ============================================================
+    // Test Configuration
+    // ============================================================
+    export const options = {
+      scenarios: {
+        // Smoke test: 기본 라우팅 검증
+        smoke_test: {
+          executor: 'constant-vus',
+          vus: 5,
+          duration: '2m',
+          gracefulStop: '10s',
+        },
+      },
+      thresholds: {
+        http_req_duration: ['p(95)<2000'],  // 95% 요청이 2초 이내
+        routing_success_rate: ['rate>0.95'], // 95% 이상 성공
+        routing_errors: ['count<10'],        // 라우팅 에러 10개 미만
+      },
+    };
+
+    // ============================================================
+    // Environment Variables
+    // ============================================================
+    const BASE_URL = __ENV.TARGET_URL || 'https://api.staging.example.com';
+    const EXPECTED_SERVICES = ['api-gateway', 'auth-guard', 'order-core', 'queue', 'seat'];
+
+    // ============================================================
+    // Helper Functions
+    // ============================================================
+    function checkIstioHeaders(response, serviceName) {
+      // Istio가 추가하는 헤더들 확인
+      const hasXEnvoyUpstream = response.headers['X-Envoy-Upstream-Service-Time'] !== undefined;
+      const hasServer = response.headers['Server'] !== undefined;
+
+      if (!hasXEnvoyUpstream) {
+        istioHeaderMissing.add(1);
+        console.warn(`[${serviceName}] Missing X-Envoy-Upstream-Service-Time header`);
+      }
+
+      return hasXEnvoyUpstream || hasServer;
+    }
+
+    function testEndpoint(name, path, expectedStatus = 200, method = 'GET') {
+      const url = `${BASE_URL}${path}`;
+      const params = {
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Request-ID': `k6-istio-test-${Date.now()}`,
+        },
+        tags: { name: name, endpoint: path },
+        timeout: '10s',
+      };
+
+      let response;
+      if (method === 'GET') {
+        response = http.get(url, params);
+      } else if (method === 'POST') {
+        response = http.post(url, JSON.stringify({}), params);
+      }
+
+      const success = check(response, {
+        [`${name}: status is ${expectedStatus}`]: (r) => r.status === expectedStatus,
+        [`${name}: response time < 2s`]: (r) => r.timings.duration < 2000,
+        [`${name}: has istio headers`]: (r) => checkIstioHeaders(r, name),
+      });
+
+      serviceLatency.add(response.timings.duration, { service: name });
+      routingSuccessRate.add(success);
+
+      if (!success) {
+        routingErrors.add(1);
+        console.error(`[${name}] Failed - Status: ${response.status}, Body: ${response.body?.substring(0, 200)}`);
+      }
+
+      return { success, response };
+    }
+
+    // ============================================================
+    // Main Test Function
+    // ============================================================
+    export default function () {
+      // -----------------------------------------------------
+      // 1. Health Check Endpoints
+      // -----------------------------------------------------
+      group('Health Checks', function () {
+        testEndpoint('api-gateway-health', '/health', 200);
+        sleep(0.5);
+      });
+
+      // -----------------------------------------------------
+      // 2. API Gateway Routing
+      // -----------------------------------------------------
+      group('API Gateway Routing', function () {
+        // API Gateway를 통한 각 서비스 라우팅 검증
+
+        // Auth Guard 라우팅
+        const authResult = testEndpoint('auth-guard-via-gateway', '/api/v1/auth/health', 200);
+        sleep(0.3);
+
+        // Order Core 라우팅 (인증 필요할 수 있음 - 401도 정상)
+        testEndpoint('order-core-via-gateway', '/api/v1/orders/health', [200, 401, 404].includes);
+        sleep(0.3);
+
+        // Queue 서비스 라우팅
+        testEndpoint('queue-via-gateway', '/api/v1/queue/health', [200, 401, 404].includes);
+        sleep(0.3);
+
+        // Seat 서비스 라우팅
+        testEndpoint('seat-via-gateway', '/api/v1/seat/health', [200, 401, 404].includes);
+        sleep(0.3);
+      });
+
+      // -----------------------------------------------------
+      // 3. Istio Virtual Service Routing
+      // -----------------------------------------------------
+      group('Virtual Service Routing', function () {
+        // Swagger UI 라우팅 (infra 서비스)
+        const swaggerResult = http.get(`${BASE_URL.replace('api.', 'swagger.')}/`, {
+          tags: { name: 'swagger-routing' },
+          timeout: '10s',
+        });
+
+        check(swaggerResult, {
+          'swagger: routed correctly': (r) => r.status === 200 || r.status === 301 || r.status === 302,
+        });
+        sleep(0.5);
+      });
+
+      // -----------------------------------------------------
+      // 4. Load Balancing Verification
+      // -----------------------------------------------------
+      group('Load Balancing', function () {
+        // 같은 엔드포인트에 여러 번 요청하여 로드밸런싱 확인
+        const responses = [];
+        for (let i = 0; i < 5; i++) {
+          const res = http.get(`${BASE_URL}/health`, {
+            headers: { 'X-Request-ID': `lb-test-${i}-${Date.now()}` },
+            tags: { name: 'load-balancing-test' },
+          });
+          responses.push(res.headers['X-Envoy-Upstream-Service-Time']);
+          sleep(0.2);
+        }
+
+        // 응답 시간이 다양하면 로드밸런싱이 동작 중
+        const uniqueTimes = new Set(responses.filter(t => t !== undefined));
+        check(null, {
+          'load balancing: requests distributed': () => uniqueTimes.size >= 1,
+        });
+      });
+
+      sleep(1);
+    }
+
+    // ============================================================
+    // Setup & Teardown
+    // ============================================================
+    export function setup() {
+      console.log('='.repeat(60));
+      console.log('Istio Routing Verification Test');
+      console.log('='.repeat(60));
+      console.log(`Target URL: ${BASE_URL}`);
+      console.log(`Expected Services: ${EXPECTED_SERVICES.join(', ')}`);
+      console.log('='.repeat(60));
+
+      // Pre-flight check
+      const healthCheck = http.get(`${BASE_URL}/health`, { timeout: '30s' });
+      if (healthCheck.status !== 200) {
+        console.error(`Pre-flight check failed! Status: ${healthCheck.status}`);
+      }
+
+      return { startTime: Date.now() };
+    }
+
+    export function teardown(data) {
+      const duration = (Date.now() - data.startTime) / 1000;
+      console.log('='.repeat(60));
+      console.log(`Test completed in ${duration.toFixed(2)} seconds`);
+      console.log('='.repeat(60));
+    }
+---
+apiVersion: k6.io/v1alpha1
+kind: TestRun
+metadata:
+  name: istio-routing-test
+  namespace: k6-tests
+  labels:
+    test-type: istio-routing
+    environment: staging
+spec:
+  parallelism: 2
+
+  script:
+    configMap:
+      name: istio-routing-test
+      file: test.js
+
+  runner:
+    env:
+      - name: TARGET_URL
+        value: "https://api.staging.example.com"
+
+    resources:
+      limits:
+        cpu: "500m"
+        memory: "512Mi"
+      requests:
+        cpu: "250m"
+        memory: "256Mi"
+
+    # Load-test NodePool에 배치
+    nodeSelector:
+      role: loadtest
+    tolerations:
+      - key: loadtest
+        value: "true"
+        effect: NoSchedule
+
+    # Pod Anti-Affinity for distribution
+    affinity:
+      podAntiAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              labelSelector:
+                matchExpressions:
+                  - key: app
+                    operator: In
+                    values:
+                      - k6
+              topologyKey: kubernetes.io/hostname

@@ -1,0 +1,24 @@
+# kubeadm-dev - DDNS Cloudflare 설정
+# Domain: example.com (dev)
+
+domain: "example.com"
+zoneID: "018470675d45c227fe1651925a47da13"
+
+records:
+  - "api-dev" # api-dev.example.com (백엔드 API)
+  - "swagger-dev" # swagger-dev.example.com (Swagger UI)
+  - "console-dev" # console-dev.example.com (Infra Console)
+  - "argocd-dev" # argocd-dev.example.com
+  - "grafana-dev" # grafana-dev.example.com
+  - "kiali-dev" # kiali-dev.example.com
+  - "cloudbeaver-dev" # cloudbeaver-dev.example.com
+  # dev.example.com은 Vercel CNAME이라 제외
+
+# CP 노드에 배치 (인프라 작업)
+nodeSelector:
+  kubernetes.io/hostname: control-plane-1
+
+tolerations:
+  - key: "node-role.kubernetes.io/control-plane"
+    operator: "Exists"
+    effect: "NoSchedule"

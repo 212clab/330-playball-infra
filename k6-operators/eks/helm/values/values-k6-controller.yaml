@@ -1,0 +1,66 @@
+# k6-controller values for loadtest EKS cluster (ap-northeast-1)
+
+replicaCount: 1
+
+image:
+  repository: ghcr.io/my-org/k6-controller
+  tag: latest
+  pullPolicy: Always
+
+imagePullSecrets:
+  - name: ghcr-secret
+
+env:
+  DEFAULT_ENVIRONMENT: "staging"
+  TARGET_URL: "https://api.staging.example.com"
+  # DEV 환경 비활성화 (staging만 사용)
+  # TARGET_URL_DEV: "https://api.dev.example.com"
+  TARGET_URL_STAGING: "https://api.staging.example.com"
+  # SWAGGER_URL_DEV: "https://swagger.dev.example.com/swagger-ui/index.html"
+  SWAGGER_URL_STAGING: "https://swagger.staging.example.com/swagger-ui/index.html"
+  # TARGET_GRAFANA_URL_DEV: "https://grafana.dev.example.com"
+  TARGET_GRAFANA_URL_STAGING: "https://grafana.staging.example.com"
+  K6_GRAFANA_URL: "https://grafana.staging.example.com"
+  EKS_CLUSTER_NAME: "playball-loadtest-eks"
+  EKS_NODE_GROUP_NAME: "playball-loadtest-k6-2xlarge"
+  K6_NAMESPACE: "k6-tests"
+  AWS_REGION: "ap-northeast-1"
+  GOOGLE_REDIRECT_URL: "https://k6.loadtest.example.com/oauth/callback"
+  # Remote Write to loadtest cluster Prometheus (lightweight)
+  K6_PROMETHEUS_RW_SERVER_URL: "http://prometheus-server.monitoring.svc.cluster.local/api/v1/write"
+  # S3 Results Storage (long-term storage)
+  S3_BUCKET_NAME: "my-project-loadtest-k6-results"
+  S3_RESULTS_PREFIX: "test-results"
+
+# Environment variables from Secrets
+envSecrets:
+  - name: INTERNAL_API_KEY
+    secretName: k6-controller-secrets
+    secretKey: internal-api-key
+
+oauth:
+  enabled: true
+  secretName: k6-controller-oauth
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+# Deploy on infra nodes (always available)
+nodeSelector:
+  role: infra
+
+tolerations: []
+
+serviceAccount:
+  create: true
+  name: k6-controller
+  annotations:
+    eks.amazonaws.com/role-arn: "arn:aws:iam::444444444444:role/playball-loadtest-k6-controller"
+
+rbac:
+  create: true
