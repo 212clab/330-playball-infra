@@ -3,7 +3,7 @@
 > 고트래픽 티케팅 시스템을 위한 Cloud Native 인프라
 
 AWS EKS + Istio Service Mesh 기반의 고가용성 Kubernetes 인프라입니다.
-[my-org](https://github.com/my-org) 조직의 비공개 인프라 레포지토리들을 sanitize하여 통합한 포트폴리오용 공개 버전입니다.
+[구름공방](https://github.com/goorm-gongbang) 조직의 비공개 인프라 레포지토리들을 sanitize하여 통합한 포트폴리오용 공개 버전입니다.
 
 **Author**: [@212clab](https://github.com/212clab)
 
