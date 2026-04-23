@@ -46,11 +46,9 @@ AWS EKS + Istio Service Mesh 기반의 고가용성 Kubernetes 인프라입니�
 | **IaC** | Terraform 1.12 (모듈화, 환경별 분리) |
 | **Container Orchestration** | AWS EKS 1.35, kubeadm 1.35 (홈랩) |
 | **Service Mesh** | Istio 1.29.1, Kiali 2.23.0 |
-| **CNI** | Cilium 1.17.3 (eBPF), Hubble |
 | **CI/CD** | TeamCity (GCP), ECR, ArgoCD 2.14 (ApplicationSet, App-of-Apps) |
 | **Observability** | Prometheus (kube-prometheus-stack 82.x), Grafana 8.14, Loki 6.55, Tempo 1.24, OpenTelemetry Collector 0.147 |
 | **Policy Engine** | Kyverno 3.7.1 (ValidatingPolicy) |
-| **Runtime Security** | Tetragon 1.3.0 (eBPF-based threat detection) |
 | **Secrets Management** | External Secrets Operator 2.1 + AWS Secrets Manager |
 | **Load Testing** | k6-operator 4.3, Go-based k6-controller |
 
@@ -96,11 +94,6 @@ playball-infra/
 - **EnvoyFilter**: CORS 정책, Rate Limiting
 - **DestinationRule/PeerAuthentication**: 트래픽 정책 세분화
 
-### Network Observability (eBPF)
-- **Cilium CNI**: eBPF 기반 고성능 네트워킹
-- **Hubble**: 실시간 네트워크 플로우 가시화 (트래픽 감지/분석)
-- **Tetragon**: 런타임 위협 탐지 (프로세스, 파일, 네트워크 이벤트 수집)
-
 ### Observability Stack
 - **Metrics**: Prometheus + Grafana (팀별 대시보드, CloudWatch 연동)
 - **Logs**: Loki + Promtail (구조화된 로그 수집)
@@ -129,9 +122,9 @@ playball-infra/
 | Environment | Infrastructure | Purpose |
 |-------------|---------------|---------|
 | **dev** | kubeadm 2-node 홈랩 | 개발/테스트, 비용 최소화 |
-| **staging** | AWS EKS (Multi-AZ) | Production-like 검증 |
+| **staging** | AWS EKS (Multi-AZ, Spot) | Production-like 검증 |
 | **prod** | AWS EKS (Multi-AZ) | 운영 환경 |
-| **k6** | AWS EKS (us-east-1) | 부하 테스트 전용, Spot 인스턴스 |
+| **k6** | AWS EKS + 로컬 | 부하 테스트 전용, Spot 인스턴스 |
 
 ---
 
